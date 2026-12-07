@@ -25,6 +25,7 @@ func TestReleaseNameFollowsSection16(t *testing.T) {
 		original  string
 		customTag string
 		facts     api.LanguageFacts
+		source    string
 		want      string
 	}{
 		{
@@ -127,6 +128,18 @@ func TestReleaseNameFollowsSection16(t *testing.T) {
 			want: "Past.Lives.2023.1080p.AMZN.WEB-DL.DDP5.1.H.264-ASC",
 		},
 		{
+			name: "file already named for ASC keeps the original group from its name (16.12.7)",
+			request: api.ReleaseNameRequest{
+				Category: "MOVIE", Type: "REMUX", Title: "Ran", Year: 1985, Resolution: "2160p", Source: "BluRay",
+				UHD: "UHD", HDR: "DV HDR", VideoCodec: "HEVC", Audio: "DTS-HD MA 5.1", Tag: "-BRAESA",
+			},
+			languages: []string{"Portuguese", "Japanese"},
+			original:  "BRAESA",
+			customTag: "BRAESA",
+			source:    "/data/uploads/asc/Ran.1985.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA5.1-LUMiERE.DUAL-BRAESA.mkv",
+			want:      "Ran.1985.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA5.1-LUMiERE.DUAL-BRAESA",
+		},
+		{
 			name: "release without a known group uses NoGroup",
 			request: api.ReleaseNameRequest{
 				Category: "MOVIE", Type: "WEBDL", Title: "Past Lives", Year: 2023, Resolution: "1080p", Source: "WEB-DL",
@@ -156,6 +169,7 @@ func TestReleaseNameFollowsSection16(t *testing.T) {
 				AudioLanguages:       test.languages,
 				OriginalReleaseGroup: test.original,
 				LanguageFacts:        test.facts,
+				SourcePath:           test.source,
 			}
 			prepared, failure := trackers.PrepareInputWithReleaseNamePolicy(trackers.PreparationInput{
 				Tracker:       "ASC",

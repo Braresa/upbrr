@@ -5,6 +5,7 @@ package asc
 
 import (
 	"fmt"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"unicode"
@@ -184,7 +185,7 @@ func isNoGroupTag(tag string) bool {
 // uploader's own tag: Name-ORIG.DUAL-TAG (16.12.7).
 func insertOriginalGroup(editor *trackers.NameEditor, meta api.UploadSubject, cfg config.TrackerConfig) error {
 	customTag := strings.TrimSpace(strings.TrimPrefix(cfg.TagForCustomRelease, "-"))
-	originalGroup := strings.TrimSpace(meta.OriginalReleaseGroup)
+	originalGroup := originalGroupFor(meta, customTag)
 	group, ok := editor.Component(api.NameRoleGroup)
 	if customTag == "" || originalGroup == "" || strings.EqualFold(customTag, originalGroup) || !ok || !group.Present ||
 		!strings.EqualFold(strings.TrimPrefix(group.Value, "-"), customTag) {
@@ -197,6 +198,25 @@ func insertOriginalGroup(editor *trackers.NameEditor, meta api.UploadSubject, cf
 		return fmt.Errorf("attach ASC original group: %w", err)
 	}
 	return nil
+}
+
+// originalGroupFor returns the group the release came from. A file already
+// named for ASC ends in -ORIG.DUAL-TAG, so its parsed group is the uploader's
+// own tag; the original group is then read from that pattern in the name.
+func originalGroupFor(meta api.UploadSubject, customTag string) string {
+	original := strings.TrimSpace(meta.OriginalReleaseGroup)
+	if customTag == "" || (original != "" && !strings.EqualFold(original, customTag)) {
+		return original
+	}
+	base := filepath.Base(strings.TrimRight(strings.TrimSpace(meta.SourcePath), `/\`))
+	if ext := filepath.Ext(base); videoExtensions[strings.ToLower(ext)] {
+		base = strings.TrimSuffix(base, ext)
+	}
+	pattern := regexp.MustCompile(`(?i)-([A-Za-z0-9]+)\.(?:DUAL|MULTi)-` + regexp.QuoteMeta(customTag) + `$`)
+	if match := pattern.FindStringSubmatch(base); match != nil {
+		return match[1]
+	}
+	return original
 }
 
 // languageMarker returns DUAL for two languages with Portuguese and MULTi for
