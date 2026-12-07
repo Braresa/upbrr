@@ -43,6 +43,9 @@ var (
 )
 
 func applyNameDefaults(editor *trackers.NameEditor, meta api.UploadSubject, cfg config.TrackerConfig) error {
+	if err := applyOriginalAudio(editor, meta); err != nil {
+		return err
+	}
 	if err := normalizeComponents(editor); err != nil {
 		return err
 	}
@@ -79,6 +82,48 @@ func applyNameDefaults(editor *trackers.NameEditor, meta api.UploadSubject, cfg 
 		return fmt.Errorf("insert ASC language marker: %w", err)
 	}
 	return nil
+}
+
+// applyOriginalAudio names the audio after the original-language track, even
+// when a dub is the default (16.12.1). Releases without an original track
+// (dubbed only) keep the generated audio, which is the Portuguese one.
+func applyOriginalAudio(editor *trackers.NameEditor, meta api.UploadSubject) error {
+	if standaloneDisc(meta) {
+		return nil
+	}
+	if audio, ok := editor.Component(api.NameRoleAudio); !ok || !audio.Present || audio.Manual {
+		return nil
+	}
+	label := originalAudioLabel(meta)
+	if label == "" {
+		return nil
+	}
+	if err := editor.Set(api.NameRoleAudio, label); err != nil {
+		return fmt.Errorf("set ASC original audio: %w", err)
+	}
+	return nil
+}
+
+// originalAudioLabel returns the audio label (codec and channels) of the
+// original-language programme track: the default one, otherwise the first in
+// file order. It is empty when no original track is known.
+func originalAudioLabel(meta api.UploadSubject) string {
+	if meta.LanguageFacts.AudioAbsent {
+		return ""
+	}
+	label := ""
+	for _, track := range meta.LanguageFacts.Tracks {
+		if meta.LanguageFacts.ProgrammeAudioOrigin(track) != api.TrackAudioOriginal || strings.TrimSpace(track.AudioLabel) == "" {
+			continue
+		}
+		if track.DefaultKnown && track.Default {
+			return strings.TrimSpace(track.AudioLabel)
+		}
+		if label == "" {
+			label = strings.TrimSpace(track.AudioLabel)
+		}
+	}
+	return label
 }
 
 // normalizeComponents applies 16.2.4 (characters) and 16.12.1 (audio) to every

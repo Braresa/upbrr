@@ -115,3 +115,30 @@ func withGenre(meta api.UploadSubject) api.UploadSubject {
 	meta.ProviderMetadata = api.SourceScopedMetadata{TMDB: &api.TMDBMetadata{GenreIDs: "18"}}
 	return meta
 }
+
+func TestAttributeIDsUseTheOriginalAudioWhenADubIsDefault(t *testing.T) {
+	meta := api.UploadSubject{
+		Type:              "REMUX",
+		Container:         "mkv",
+		VideoCodec:        "HEVC",
+		Audio:             "DD+ 5.1",
+		AudioLanguages:    []string{"Portuguese", "Japanese"},
+		SubtitleLanguages: []string{"Portuguese"},
+		ProviderMetadata:  api.SourceScopedMetadata{TMDB: &api.TMDBMetadata{GenreIDs: "18"}},
+		LanguageFacts: api.LanguageFacts{
+			OriginalLanguagesKnown: true,
+			OriginalLanguages:      []string{"Japanese"},
+			Tracks: []api.MediaTrackFacts{
+				audioTrack("Portuguese", "DD+ 5.1", true, api.AudioRoleProgramme),
+				audioTrack("Japanese", "DTS-HD MA 5.1", false, api.AudioRoleProgramme),
+			},
+		},
+	}
+	got, err := attributeIDs(meta)
+	if err != nil {
+		t.Fatalf("attributeIDs: %v", err)
+	}
+	if !slices.Contains(got, 159) || slices.Contains(got, 161) {
+		t.Fatalf("attributeIDs = %v, want DTS-HD-MA (159) and not E-AC-3 (161)", got)
+	}
+}

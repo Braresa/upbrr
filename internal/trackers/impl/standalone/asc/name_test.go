@@ -4,6 +4,7 @@
 package asc
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/autobrr/upbrr/internal/config"
@@ -23,6 +24,7 @@ func TestReleaseNameFollowsSection16(t *testing.T) {
 		languages []string
 		original  string
 		customTag string
+		facts     api.LanguageFacts
 		want      string
 	}{
 		{
@@ -93,6 +95,38 @@ func TestReleaseNameFollowsSection16(t *testing.T) {
 			want:      "Coracao.and.Alma.Acao.Extra.2024.1080p.GLBO.WEB-DL.AAC2.0.H.264-ASC",
 		},
 		{
+			name: "audio comes from the original-language track, not the default dub (16.12.1)",
+			request: api.ReleaseNameRequest{
+				Category: "MOVIE", Type: "REMUX", Title: "Ran", Year: 1985, Resolution: "2160p", Source: "BluRay",
+				UHD: "UHD", HDR: "DV HDR", VideoCodec: "HEVC", Audio: "DD+ 5.1", Tag: "-ASC",
+			},
+			languages: []string{"Portuguese", "Japanese"},
+			facts: api.LanguageFacts{
+				OriginalLanguagesKnown: true,
+				OriginalLanguages:      []string{"Japanese"},
+				Tracks: []api.MediaTrackFacts{
+					audioTrack("Portuguese", "DD+ 5.1", true, api.AudioRoleProgramme),
+					audioTrack("Japanese", "DTS-HD MA 5.1", false, api.AudioRoleProgramme),
+					audioTrack("Japanese", "AC-3 2.0", false, api.AudioRoleCommentary),
+				},
+			},
+			want: "Ran.1985.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA5.1.DUAL-ASC",
+		},
+		{
+			name: "dubbed-only release keeps the Portuguese track (16.12.1)",
+			request: api.ReleaseNameRequest{
+				Category: "MOVIE", Type: "WEBDL", Title: "Past Lives", Year: 2023, Resolution: "1080p", Source: "WEB-DL",
+				Service: "AMZN", VideoCodec: "H.264", Audio: "DD+ 5.1", Tag: "-ASC",
+			},
+			languages: []string{"Portuguese"},
+			facts: api.LanguageFacts{
+				OriginalLanguagesKnown: true,
+				OriginalLanguages:      []string{"Korean"},
+				Tracks:                 []api.MediaTrackFacts{audioTrack("Portuguese", "DD+ 5.1", true, api.AudioRoleProgramme)},
+			},
+			want: "Past.Lives.2023.1080p.AMZN.WEB-DL.DDP5.1.H.264-ASC",
+		},
+		{
 			name: "release without a known group uses NoGroup",
 			request: api.ReleaseNameRequest{
 				Category: "MOVIE", Type: "WEBDL", Title: "Past Lives", Year: 2023, Resolution: "1080p", Source: "WEB-DL",
@@ -121,6 +155,7 @@ func TestReleaseNameFollowsSection16(t *testing.T) {
 				Tag:                  test.request.Tag,
 				AudioLanguages:       test.languages,
 				OriginalReleaseGroup: test.original,
+				LanguageFacts:        test.facts,
 			}
 			prepared, failure := trackers.PrepareInputWithReleaseNamePolicy(trackers.PreparationInput{
 				Tracker:       "ASC",
@@ -138,5 +173,17 @@ func TestReleaseNameFollowsSection16(t *testing.T) {
 				t.Fatalf("name = %q\n want %q", got, test.want)
 			}
 		})
+	}
+}
+
+func audioTrack(language, label string, isDefault bool, role api.AudioTrackRole) api.MediaTrackFacts {
+	return api.MediaTrackFacts{
+		Kind:         api.MediaTrackAudio,
+		Codec:        strings.Fields(label)[0],
+		AudioLabel:   label,
+		Languages:    []string{language},
+		Default:      isDefault,
+		DefaultKnown: true,
+		Role:         role,
 	}
 }

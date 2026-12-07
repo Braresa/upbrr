@@ -151,7 +151,11 @@ func attributeIDs(meta api.UploadSubject) ([]int, error) {
 		missing = append(missing, "Codec de vídeo")
 	}
 	ids = append(ids, hdrAttributes(meta.HDR)...)
-	codec, immersive, ok := audioAttributes(meta.Audio)
+	audioLabel := meta.Audio
+	if original := originalAudioLabel(meta); original != "" && !standaloneDisc(meta) {
+		audioLabel = original
+	}
+	codec, immersive, ok := audioAttributes(audioLabel)
 	if !ok {
 		missing = append(missing, "Codec de áudio")
 	} else {
