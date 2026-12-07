@@ -5,12 +5,17 @@ package asc
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
+	"unicode"
+
+	"golang.org/x/text/runes"
+	"golang.org/x/text/transform"
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/autobrr/upbrr/internal/config"
 	"github.com/autobrr/upbrr/internal/languageutil"
 	"github.com/autobrr/upbrr/internal/trackers"
-	"github.com/autobrr/upbrr/internal/trackers/impl/unit3d"
 	"github.com/autobrr/upbrr/pkg/api"
 )
 
@@ -24,18 +29,25 @@ func namePolicy() trackers.ReleaseNamePolicyBinding {
 	})
 }
 
-// audioReplacer writes codec and channels together (16.12.1) and DTS:X as DTS-X.
-var audioReplacer = strings.NewReplacer("DTS:X", "DTS-X")
+var (
+	// 16.12.1: E-AC-3 is DDP and DTS:X is DTS-X.
+	audioReplacer = strings.NewReplacer("DD+", "DDP", "DTS:X", "DTS-X")
+	// 16.12.1: the channels follow the codec without a separator (DTS-HD.MA5.1).
+	audioChannels = regexp.MustCompile(`\s+(\d\.\d)\b`)
+	// 16.2.4: characters removed from the name; & becomes "and".
+	forbiddenCharacters = strings.NewReplacer(
+		"&", " and ", ",", "", ":", "", ";", "", "!", "", "?", "", "*", "", `"`, "", "'", "", "’", "",
+		"(", "", ")", "", "<", "", ">", "", "/", " ", `\`, " ", "|", " ",
+	)
+	stripAccents = transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
+)
 
 func applyNameDefaults(editor *trackers.NameEditor, meta api.UploadSubject, cfg config.TrackerConfig) error {
-	// Group fallback (NoGroup) and DD+ → DDP come from the localized UNIT3D policy.
-	if err := unit3d.ApplyLocalizedNameFormatting(editor, meta); err != nil {
-		return fmt.Errorf("format ASC name: %w", err)
+	if err := normalizeComponents(editor); err != nil {
+		return err
 	}
-	if audio, ok := editor.Component(api.NameRoleAudio); ok && audio.Present {
-		if err := editor.Set(api.NameRoleAudio, audioReplacer.Replace(audio.Value)); err != nil {
-			return fmt.Errorf("format ASC audio: %w", err)
-		}
+	if err := normalizeGroup(editor, meta); err != nil {
+		return err
 	}
 	// 16.2.1: no AKA or double title.
 	if err := editor.Omit(api.NameRoleAlternateTitle); err != nil {
@@ -47,20 +59,97 @@ func applyNameDefaults(editor *trackers.NameEditor, meta api.UploadSubject, cfg 
 			return fmt.Errorf("omit ASC series year: %w", err)
 		}
 	}
-	if err := editor.Omit(api.NameRoleDualAudio); err != nil {
-		return fmt.Errorf("omit ASC dual-audio marker: %w", err)
+	for _, role := range []api.ReleaseNameRole{api.NameRoleDualAudio, api.NameRoleDubbed} {
+		if err := editor.Omit(role); err != nil {
+			return fmt.Errorf("omit ASC %s marker: %w", role, err)
+		}
 	}
-	if unit3d.IsDiscType(meta.DiscType) {
+	// Full discs carry no DUAL/MULTi (16.4).
+	if standaloneDisc(meta) {
 		return nil
 	}
 	label := languageMarker(meta.AudioLanguages)
 	if label == "" {
 		return nil
 	}
-	// Inserts DUAL/MULTi before the group and, for a custom release group tag,
-	// keeps the original group before it: ...-ORIG.DUAL-TAG (16.12.7).
-	if err := unit3d.ApplyLocalizedAudioMarker(editor, meta, cfg, label); err != nil {
-		return fmt.Errorf("apply ASC language marker: %w", err)
+	if err := insertOriginalGroup(editor, meta, cfg); err != nil {
+		return err
+	}
+	if err := editor.InsertBefore(api.NameRoleDualAudio, label, api.NameRoleGroup); err != nil {
+		return fmt.Errorf("insert ASC language marker: %w", err)
+	}
+	return nil
+}
+
+// normalizeComponents applies 16.2.4 (characters) and 16.12.1 (audio) to every
+// generated component. Technical terms keep their hyphens and dots (16.2.5).
+func normalizeComponents(editor *trackers.NameEditor) error {
+	for _, role := range editor.PresentRoles() {
+		component, _ := editor.Component(role)
+		value := component.Value
+		if role == api.NameRoleAudio {
+			value = audioChannels.ReplaceAllString(audioReplacer.Replace(value), "$1")
+		}
+		value, _, _ = transform.String(stripAccents, value)
+		value = strings.Join(strings.Fields(forbiddenCharacters.Replace(value)), " ")
+		if value == "" {
+			if err := editor.Omit(role); err != nil {
+				return fmt.Errorf("omit empty ASC %s: %w", role, err)
+			}
+			continue
+		}
+		if value != component.Value {
+			if err := editor.Set(role, value); err != nil {
+				return fmt.Errorf("normalize ASC %s: %w", role, err)
+			}
+		}
+	}
+	return nil
+}
+
+// normalizeGroup names releases without a known group NoGroup.
+func normalizeGroup(editor *trackers.NameEditor, meta api.UploadSubject) error {
+	tag := strings.TrimSpace(strings.TrimPrefix(meta.Tag, "-"))
+	if tag == "" {
+		if group, ok := editor.Component(api.NameRoleGroup); ok && group.Present {
+			tag = strings.TrimSpace(strings.TrimPrefix(group.Value, "-"))
+		}
+	}
+	if tag != "" && !isNoGroupTag(tag) {
+		return nil
+	}
+	if err := editor.Set(api.NameRoleGroup, "-NoGroup"); err != nil {
+		return fmt.Errorf("set ASC no-group suffix: %w", err)
+	}
+	if err := editor.Include(api.NameRoleGroup); err != nil {
+		return fmt.Errorf("include ASC no-group suffix: %w", err)
+	}
+	return nil
+}
+
+func isNoGroupTag(tag string) bool {
+	switch strings.ToLower(strings.TrimSpace(tag)) {
+	case "nogrp", "nogroup", "unknown", "-unk-":
+		return true
+	}
+	return false
+}
+
+// insertOriginalGroup keeps the original group when the release carries the
+// uploader's own tag: Name-ORIG.DUAL-TAG (16.12.7).
+func insertOriginalGroup(editor *trackers.NameEditor, meta api.UploadSubject, cfg config.TrackerConfig) error {
+	customTag := strings.TrimSpace(strings.TrimPrefix(cfg.TagForCustomRelease, "-"))
+	originalGroup := strings.TrimSpace(meta.OriginalReleaseGroup)
+	group, ok := editor.Component(api.NameRoleGroup)
+	if customTag == "" || originalGroup == "" || strings.EqualFold(customTag, originalGroup) || !ok || !group.Present ||
+		!strings.EqualFold(strings.TrimPrefix(group.Value, "-"), customTag) {
+		return nil
+	}
+	if err := editor.InsertBefore(api.NameRoleOriginalGroup, "-"+originalGroup, api.NameRoleGroup); err != nil {
+		return fmt.Errorf("insert ASC original group: %w", err)
+	}
+	if err := editor.SetJoin(api.NameRoleOriginalGroup, ""); err != nil {
+		return fmt.Errorf("attach ASC original group: %w", err)
 	}
 	return nil
 }
@@ -68,13 +157,7 @@ func applyNameDefaults(editor *trackers.NameEditor, meta api.UploadSubject, cfg 
 // languageMarker returns DUAL for two languages with Portuguese and MULTi for
 // three or more (16.12.3–16.12.6). Languages, not tracks, are counted.
 func languageMarker(languages []string) string {
-	hasPortuguese := false
-	for _, language := range languages {
-		if normalizeLanguage(language) == "portuguese" || languageutil.SameLanguage(language, "pt") {
-			hasPortuguese = true
-		}
-	}
-	if !hasPortuguese {
+	if !hasPortuguese(languages) {
 		return ""
 	}
 	switch count := languageutil.LanguageIdentityCount(languages); {

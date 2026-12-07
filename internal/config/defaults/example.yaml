@@ -160,9 +160,10 @@ trackers:
     announce_url: ""
   ASC:
     link_dir_name: ""
-    uploader_status: false
-    custom_layout: "2"
+    api_key: ""
     announce_url: ""
+    anon: false
+    tag_for_custom_release: ""
   AZ:
     link_dir_name: ""
     announce_url: ""

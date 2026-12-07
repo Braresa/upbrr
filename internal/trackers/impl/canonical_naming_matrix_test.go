@@ -78,13 +78,13 @@ func TestRegistryCanonicalNamingComponents(t *testing.T) {
 				normalized := strings.ToLower(strings.ReplaceAll(projection.UploadReleaseName, ".", " "))
 				expected := strings.ToLower(tc.value)
 				// These policies remove punctuation from automatic components.
-				if tracker == "BTN" || tracker == "DC" || tracker == "RMC" {
+				if tracker == "ASC" || tracker == "BTN" || tracker == "DC" || tracker == "RMC" {
 					expected = strings.ReplaceAll(expected, "'", "")
 				}
 				retained := strings.Contains(normalized, expected)
 				want := true
 				switch tracker {
-				case "AR", "SP", "ASC", "TVC":
+				case "AR", "SP", "TVC":
 					// Source-preserving and restricted display-title contracts do not append components.
 					want = false
 				case "HDB":

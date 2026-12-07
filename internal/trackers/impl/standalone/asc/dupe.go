@@ -130,6 +130,9 @@ func searchParams(meta api.DuplicateSubject) (url.Values, dupe.WorkScope, bool) 
 		params.Add("categories[]", strconv.Itoa(categoryMovies))
 	case api.CanonicalCategoryTV:
 		params.Add("categories[]", strconv.Itoa(categorySeries))
+	case api.CanonicalCategoryUnknown:
+		params.Add("categories[]", strconv.Itoa(categoryMovies))
+		params.Add("categories[]", strconv.Itoa(categorySeries))
 	default:
 		params.Add("categories[]", strconv.Itoa(categoryMovies))
 		params.Add("categories[]", strconv.Itoa(categorySeries))

@@ -34,7 +34,7 @@ func TestReleaseNameFollowsSection16(t *testing.T) {
 			languages: []string{"Portuguese", "Japanese"},
 			original:  "LUMiERE",
 			customTag: "BRAESA",
-			want:      "Ran.1985.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA.5.1-LUMiERE.DUAL-BRAESA",
+			want:      "Ran.1985.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA5.1-LUMiERE.DUAL-BRAESA",
 		},
 		{
 			name: "web-dl dual audio from the releasing group",
@@ -62,7 +62,7 @@ func TestReleaseNameFollowsSection16(t *testing.T) {
 				VideoEncode: "x264", Audio: "DTS-HD MA 5.1", Tag: "-ASC",
 			},
 			languages: []string{"English", "Portuguese", "Spanish"},
-			want:      "Heat.1995.1080p.BluRay.DTS-HD.MA.5.1.x264.MULTi-ASC",
+			want:      "Heat.1995.1080p.BluRay.DTS-HD.MA5.1.x264.MULTi-ASC",
 		},
 		{
 			name: "original audio only has no language tag",
@@ -72,6 +72,25 @@ func TestReleaseNameFollowsSection16(t *testing.T) {
 			},
 			languages: []string{"English"},
 			want:      "Past.Lives.2023.1080p.AMZN.WEB-DL.DDP5.1.H.264-ASC",
+		},
+		{
+			name: "edition and forbidden characters (16.2.4, 16.14)",
+			request: api.ReleaseNameRequest{
+				Category: "MOVIE", Type: "ENCODE", Title: "Spider-Man: Across the Spider-Verse", Year: 2023,
+				Edition: "Director's Cut", Resolution: "1080p", Source: "BluRay", VideoEncode: "x264",
+				Audio: "TrueHD 7.1 Atmos", Tag: "-ASC",
+			},
+			languages: []string{"English"},
+			want:      "Spider-Man.Across.the.Spider-Verse.2023.Directors.Cut.1080p.BluRay.TrueHD7.1.Atmos.x264-ASC",
+		},
+		{
+			name: "accents and ampersand in a Brazilian title",
+			request: api.ReleaseNameRequest{
+				Category: "MOVIE", Type: "WEBDL", Title: "Coração & Alma (Ação!) <Extra>", Year: 2024, Resolution: "1080p",
+				Source: "WEB-DL", Service: "GLBO", VideoCodec: "H.264", Audio: "AAC 2.0", Tag: "-ASC",
+			},
+			languages: []string{"Portuguese"},
+			want:      "Coracao.and.Alma.Acao.Extra.2024.1080p.GLBO.WEB-DL.AAC2.0.H.264-ASC",
 		},
 		{
 			name: "release without a known group uses NoGroup",

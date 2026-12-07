@@ -89,9 +89,6 @@ func TestSiteHandlersSearch(t *testing.T) {
 				EpisodeInt: 2,
 				SourcePath: "x",
 			},
-			setup: func(t *testing.T, _ string, dbPath string) {
-				writeTextCookie(t, dbPath, "ASC", hostFromBaseURL(t, "https://cliente.amigos-share.club"))
-			},
 			handler: func(cfg config.Config, client *http.Client) dupe.Adapter {
 				return dupe.NewAdapter(ascimpl.New(), "ASC", cfg, client, api.NopLogger{})
 			},
@@ -100,7 +97,9 @@ func TestSiteHandlersSearch(t *testing.T) {
 					t.Fatalf("unexpected ASC entries: %#v", entries)
 				}
 			},
-			scope: dupe.WorkScopeProviderID,
+			scope:      dupe.WorkScopeProviderID,
+			enumerated: true,
+			effective:  true,
 		},
 		{
 			name:    "BT",
@@ -520,8 +519,9 @@ func TestSiteHandlersSearch(t *testing.T) {
 					_, _ = w.Write([]byte(`{"data":[],"links":{"next":null}}`))
 					return
 				case "ASC":
-					if r.URL.Path == "/busca-series.php" && r.URL.Query().Get("search") == "" && r.URL.Query().Get("imdb") == "tt1234567" {
-						_, _ = w.Write([]byte(`<html><body></body></html>`))
+					if r.URL.Path == "/api/v1/torrents" && r.Header.Get("Authorization") == "Bearer api-key" &&
+						r.URL.Query().Get("imdb") == "tt1234567" && r.URL.Query().Get("categories[]") == "3" {
+						_, _ = w.Write([]byte(`{"data":[],"meta":{"count":0,"has_more":false},"links":{"next":null}}`))
 						return
 					}
 				case "BT":

@@ -643,6 +643,7 @@ func TestNewRegistryCapabilityInventory(t *testing.T) {
 		"ANT": trackers.UploadContentModeOptionalDescription,
 		"BTN": trackers.UploadContentModeNone,
 		"NBL": trackers.UploadContentModeNone,
+		"ASC": trackers.UploadContentModeScreenshots,
 		"RTF": trackers.UploadContentModeScreenshots,
 	}
 	for _, name := range names {
@@ -981,7 +982,7 @@ func TestNewRegistryIncludesAuthResolvers(t *testing.T) {
 			wantMode = "form"
 		case "AR", "FF", "FL":
 			wantMode = "cookies_or_login"
-		case "ASC", "BJS", "BT", "HDS", "HDT", "IS", "PTS":
+		case "BJS", "BT", "HDS", "HDT", "IS", "PTS":
 			wantMode = "cookies"
 		case "BTN", "PTP":
 			wantMode = "api_and_upload_session"

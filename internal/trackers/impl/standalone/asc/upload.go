@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"path"
 	"strconv"
 	"strings"
 
@@ -90,13 +89,15 @@ func categoryID(meta api.UploadSubject) (int, error) {
 		return categoryMovies, nil
 	case api.CanonicalCategoryTV:
 		return categorySeries, nil
+	case api.CanonicalCategoryUnknown:
 	}
 	return 0, errors.New("trackers: ASC supports only movies and series")
 }
 
 // uploadFiles attaches the .torrent, the local screenshots and the cover.
 func uploadFiles(torrentPath string, screenshots []string, cover *commonhttp.FileField) []commonhttp.FileField {
-	files := []commonhttp.FileField{{FieldName: "torrent", FileName: path.Base(torrentPath), Path: torrentPath}}
+	files := make([]commonhttp.FileField, 0, len(screenshots)+2)
+	files = append(files, commonhttp.FileField{FieldName: "torrent", Path: torrentPath})
 	for _, shot := range screenshots {
 		files = append(files, commonhttp.FileField{FieldName: "screenshots[]", Path: shot})
 	}
@@ -151,8 +152,8 @@ func fetchCover(ctx context.Context, client *http.Client, meta api.UploadSubject
 	if err != nil || len(content) == 0 || len(content) > maxCoverBytes {
 		return nil, errors.New("trackers: ASC cover download returned no usable image")
 	}
-	name := path.Base(req.URL.Path)
-	if name == "" || name == "/" || name == "." {
+	name := req.URL.Path[strings.LastIndex(req.URL.Path, "/")+1:]
+	if name == "" {
 		name = "cover.jpg"
 	}
 	return &commonhttp.FileField{FieldName: "cover", FileName: name, Content: content}, nil
@@ -296,7 +297,8 @@ func buildUploadPreview(releaseName string, fields map[string][]string, torrentP
 	for name, values := range fields {
 		payload[name] = strings.Join(values, ",")
 	}
-	files := []api.TrackerDryRunFile{{Field: "torrent", Path: torrentPath, Present: strings.TrimSpace(torrentPath) != ""}}
+	files := make([]api.TrackerDryRunFile, 0, len(shots)+1)
+	files = append(files, api.TrackerDryRunFile{Field: "torrent", Path: torrentPath, Present: strings.TrimSpace(torrentPath) != ""})
 	for _, shot := range shots {
 		files = append(files, api.TrackerDryRunFile{Field: "screenshots[]", Path: shot, Present: true})
 	}

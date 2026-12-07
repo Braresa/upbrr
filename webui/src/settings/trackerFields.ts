@@ -87,7 +87,7 @@ const trackerFieldMeta: Record<string, FieldMeta> = {
   }),
   TagForCustomRelease: stringField("TagForCustomRelease", {
     label: "Custom release group tag",
-    help: "For supported localized UNIT3D naming, preserve the original group before this tag when the reviewed group matches it. Does not universally replace the release group.",
+    help: "For supported localized UNIT3D naming and ASC, preserve the original group before this tag when the reviewed group matches it. Does not universally replace the release group.",
   }),
   CheckForRules: boolField("CheckForRules", {
     label: "Rule-check preference (compatibility)",
