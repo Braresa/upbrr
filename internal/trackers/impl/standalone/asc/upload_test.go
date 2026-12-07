@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/autobrr/upbrr/internal/trackers/impl/commonhttp"
+	"github.com/autobrr/upbrr/internal/trackers/submission"
 	"github.com/autobrr/upbrr/pkg/api"
 )
 
@@ -189,5 +190,56 @@ func TestSubmitAcceptsTopLevelIDAndDerivesTheLink(t *testing.T) {
 	}
 	if result.id != "777" || result.url != baseURL+"/torrents/777" {
 		t.Fatalf("result = %#v", result)
+	}
+}
+
+func TestSubmitMarksClientErrorsAsRejected(t *testing.T) {
+	long := strings.Repeat("Renomeie o arquivo, gere o .torrent de novo e envie. ", 200)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/problem+json")
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		_, _ = w.Write([]byte(`{"type":"tag:amigos-share.club,2026:api/invalid-input","title":"Dados inválidos","status":422,"errors":{"release.name":["O vídeo do torrent se chama X.mkv. ` + long + `"]}}`))
+	}))
+	defer server.Close()
+	_, err := submitUpload(context.Background(), server.Client(), server.URL, "secret", []byte("x"), "multipart/form-data; boundary=x")
+	if submission.OutcomeOf(err) != submission.Rejected {
+		t.Fatalf("outcome = %v, want Rejected: %v", submission.OutcomeOf(err), err)
+	}
+	if !strings.Contains(err.Error(), "release.name: O vídeo do torrent se chama X.mkv") {
+		t.Fatalf("err = %.200s", err)
+	}
+}
+
+func TestSubmitLeavesServerErrorsUncertain(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer server.Close()
+	_, err := submitUpload(context.Background(), server.Client(), server.URL, "secret", []byte("x"), "multipart/form-data; boundary=x")
+	if err == nil || submission.OutcomeOf(err) == submission.Rejected {
+		t.Fatalf("outcome = %v: %v", submission.OutcomeOf(err), err)
+	}
+}
+
+func TestTorrentNameMustMatchTheReleaseName(t *testing.T) {
+	const name = "Ran.1985.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA5.1-LUMiERE.DUAL-BRAESA"
+	cases := []struct {
+		source  string
+		blocked bool
+	}{
+		{"/data/uploads/" + name + ".mkv", false},
+		{"/data/uploads/" + strings.ToLower(name) + ".mkv", false},
+		{"/data/uploads/Ran.1985.UHD.BluRay.REMUX.2160p.DDP-5.1-LUMiERE.mkv", true},
+		{"/data/uploads/" + name, false},
+		{"/data/uploads/Ran.1985.UHD.BluRay.REMUX-LUMiERE", true},
+	}
+	for _, test := range cases {
+		reason := torrentNameMismatch(api.UploadSubject{SourcePath: test.source}, name)
+		if (reason != "") != test.blocked {
+			t.Fatalf("%s: reason = %q, blocked want %t", test.source, reason, test.blocked)
+		}
+		if test.blocked && !strings.Contains(reason, name) {
+			t.Fatalf("reason does not tell the expected name: %q", reason)
+		}
 	}
 }

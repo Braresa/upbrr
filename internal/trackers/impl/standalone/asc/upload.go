@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -174,10 +175,16 @@ func submitUpload(ctx context.Context, client *http.Client, endpoint, key string
 		return uploadResult{}, fmt.Errorf("trackers: ASC execute upload: %w", err)
 	}
 	if !result.Success {
-		if p, ok := parseProblem(result.Body); ok {
-			return uploadResult{}, fmt.Errorf("trackers: ASC %s", p.message())
+		// The preview is bounded; the problem document is read from the raw body.
+		var failure error = commonhttp.UploadHTTPError(sourceFlag, result.StatusCode, result.Preview)
+		if p, ok := parseProblem(result.ProtocolBody); ok {
+			failure = fmt.Errorf("trackers: ASC %s", p.message())
 		}
-		return uploadResult{}, commonhttp.UploadHTTPError(sourceFlag, result.StatusCode, result.Preview)
+		// A 4xx answer means the API refused the request: no torrent was created.
+		if result.StatusCode >= http.StatusBadRequest && result.StatusCode < http.StatusInternalServerError {
+			return uploadResult{}, submission.NewError(submission.Rejected, failure)
+		}
+		return uploadResult{}, failure
 	}
 	id, link := createdTorrent(result.Body)
 	if id == "" {
@@ -243,12 +250,14 @@ func prepareUpload(ctx context.Context, req trackers.PreparationInput) (trackers
 		options.bdInfo, _ = trackers.ReadBDInfo(req.Runtime.DBPath, req.Meta)
 	}
 	fields, fieldErr := uploadFields(req.Meta, options)
-	blocked := ""
+	var blocked string
 	switch {
 	case fieldErr != nil:
 		blocked = fieldErr.Error()
 	case len(shots) < minScreenshots:
 		blocked = fmt.Sprintf("ASC requires at least %d screenshots (rule 15.2.24)", minScreenshots)
+	default:
+		blocked = torrentNameMismatch(req.Meta, releaseName)
 	}
 	preview := buildUploadPreview(releaseName, fields, torrentPath, shots, blocked)
 	if req.Intent != trackers.PreparationIntentUpload {
@@ -311,6 +320,28 @@ func buildUploadPreview(releaseName string, fields map[string][]string, torrentP
 		Files:         files,
 	})
 }
+
+// torrentNameMismatch reports when the file (or folder) in the .torrent is not
+// named after the release: the site reads the name from it and refuses the
+// upload otherwise (section 16). Episode files inside a folder are not checked.
+func torrentNameMismatch(meta api.UploadSubject, releaseName string) string {
+	source := strings.TrimRight(strings.TrimSpace(meta.SourcePath), `/\`)
+	if source == "" || strings.TrimSpace(releaseName) == "" {
+		return ""
+	}
+	base := filepath.Base(source)
+	name := base
+	if ext := filepath.Ext(base); videoExtensions[strings.ToLower(ext)] {
+		name = strings.TrimSuffix(base, ext)
+	}
+	if strings.EqualFold(name, releaseName) {
+		return ""
+	}
+	return fmt.Sprintf("ASC reads the release name from the torrent: rename %q to %q (keep the extension) and prepare it again",
+		base, releaseName)
+}
+
+var videoExtensions = map[string]bool{".mkv": true, ".mp4": true, ".avi": true, ".ts": true, ".m2ts": true, ".iso": true}
 
 func boolField(value bool) string {
 	if value {
