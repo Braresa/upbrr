@@ -252,6 +252,12 @@ func applyReleaseNameValueOverrides(meta *preparationstate.State) {
 
 	meta.Audio = applyAudioOverrides(meta.Audio, overrides)
 
+	// Keep the detected group before a correction replaces it: localized naming
+	// places the original group before a custom release group tag.
+	meta.OriginalReleaseGroup = strings.TrimSpace(meta.Release.Group)
+	if meta.OriginalReleaseGroup == "" {
+		meta.OriginalReleaseGroup = strings.TrimPrefix(strings.TrimSpace(meta.Tag), "-")
+	}
 	// Release.Group moves with the tag: group consumers such as banned-group
 	// and internal-group checks prefer it over meta.Tag, so leaving it behind
 	// would keep the parsed group in effect.

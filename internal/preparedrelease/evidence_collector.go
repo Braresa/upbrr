@@ -251,6 +251,7 @@ func mapCollectedFacts(meta preparationstate.State) CollectedFacts {
 			Region:                   meta.Region,
 			Size:                     meta.Release.Size,
 			Group:                    strings.TrimPrefix(strings.TrimSpace(meta.Tag), "-"),
+			OriginalGroup:            meta.OriginalReleaseGroup,
 			Disc:                     meta.Release.Disc,
 			EditionSet:               meta.EditionSet,
 			Cuts:                     singletonFact(meta.Cut),

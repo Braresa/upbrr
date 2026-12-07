@@ -201,7 +201,7 @@ func localizedAudioLabel(values []string) string {
 
 func insertLocalizedOriginalGroup(editor *trackers.NameEditor, meta api.UploadSubject, cfg config.TrackerConfig) error {
 	customTag := strings.TrimSpace(strings.TrimPrefix(cfg.TagForCustomRelease, "-"))
-	originalGroup := strings.TrimSpace(meta.Release.Group)
+	originalGroup := strings.TrimSpace(meta.OriginalReleaseGroup)
 	group, ok := editor.Component(api.NameRoleGroup)
 	if customTag == "" || originalGroup == "" || strings.EqualFold(customTag, originalGroup) || !ok || !group.Present ||
 		!strings.EqualFold(strings.TrimPrefix(group.Value, "-"), customTag) {

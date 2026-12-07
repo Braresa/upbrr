@@ -526,8 +526,11 @@ type UploadSubject struct {
 	// These private paths never replace registered post-upload artifacts.
 	TrackerTorrentArtifacts map[string]TorrentArtifact `json:"-"`
 	ArrReleaseGroup         string
-	ReleaseNameOverrides    ReleaseNameOverrides
-	NamePresentation        ReleaseNamePresentation
+	// OriginalReleaseGroup is the group detected from the source before an
+	// explicit release group correction replaced Tag and Release.Group.
+	OriginalReleaseGroup string
+	ReleaseNameOverrides ReleaseNameOverrides
+	NamePresentation     ReleaseNamePresentation
 	// GeneratedName is the exact prepared generation's structured automatic name.
 	GeneratedName               *ReleaseNameDocument
 	TrackerQuestionnaireAnswers map[string]map[string]string
