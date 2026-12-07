@@ -170,6 +170,7 @@ export type NamingFacts = {
   Region: string;
   Size: string;
   Group: string;
+  OriginalGroup: string;
   Disc: string;
   EditionSet: string;
   Cuts: string[];

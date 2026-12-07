@@ -194,12 +194,15 @@ type State struct {
 	MatchedEvidenceTrackers    []string
 	Tag                        string
 	Release                    api.ReleaseInfo
-	ResolvedNaming             ResolvedNaming
-	TagOverride                *api.TagOverride
-	MetadataOverrides          api.MetadataOverrides
-	EffectiveMetadata          api.EffectiveMetadata
-	PersonalRelease            bool
-	InfoHash                   string
+	// OriginalReleaseGroup is the group detected from source and scene evidence
+	// before an explicit release group correction replaced Tag and Release.Group.
+	OriginalReleaseGroup string
+	ResolvedNaming       ResolvedNaming
+	TagOverride          *api.TagOverride
+	MetadataOverrides    api.MetadataOverrides
+	EffectiveMetadata    api.EffectiveMetadata
+	PersonalRelease      bool
+	InfoHash             string
 	// ClientEvidence retains the complete detached preparation-owned client snapshot.
 	ClientEvidence ClientEvidenceSnapshot
 	// DiscoveredTorrentPath is a reusable local metainfo path found during client discovery.

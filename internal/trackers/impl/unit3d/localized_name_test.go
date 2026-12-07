@@ -75,10 +75,17 @@ func TestLocalizedReleaseNamePolicyUsesGeneratedComponents(t *testing.T) {
 		VideoCodec: "H.264",
 		Tag:        "-CBR",
 	})
-	custom.Release.Group = "ORIG"
+	// A Release group correction moves Release.Group with the tag; the group
+	// detected from the source survives only as OriginalReleaseGroup.
+	custom.Release.Group = "CBR"
+	custom.OriginalReleaseGroup = "ORIG"
 	custom.AudioLanguages = []string{"English", "Portuguese"}
 	if got, want := localizedReviewedName(t, custom, config.TrackerConfig{TagForCustomRelease: "-CBR"}, nil), "Example Release 2026 1080p WEB-DL H.264-ORIG DUAL-CBR"; got != want {
 		t.Fatalf("custom localized name = %q, want %q", got, want)
+	}
+	custom.OriginalReleaseGroup = ""
+	if got, want := localizedReviewedName(t, custom, config.TrackerConfig{TagForCustomRelease: "-CBR"}, nil), "Example Release 2026 1080p WEB-DL H.264 DUAL-CBR"; got != want {
+		t.Fatalf("custom localized name without source group = %q, want %q", got, want)
 	}
 }
 

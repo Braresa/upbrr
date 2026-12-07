@@ -5706,6 +5706,9 @@
           "NameWithoutTag": {
             "type": "string"
           },
+          "OriginalGroup": {
+            "type": "string"
+          },
           "OriginalTitle": {
             "type": "string"
           },
@@ -5802,6 +5805,7 @@
           "Month",
           "NamePresentation",
           "NameWithoutTag",
+          "OriginalGroup",
           "OriginalTitle",
           "OriginalTitleProvenance",
           "Other",

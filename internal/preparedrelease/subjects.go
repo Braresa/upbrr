@@ -139,6 +139,7 @@ func (m *Module) ResolveUploadSubject(ctx context.Context, input api.UploadSubje
 		GeneratedName:               release.Naming.GeneratedName.Clone(),
 		GeneratedReleaseNames:       release.Naming.GeneratedReleaseNames,
 		ArrReleaseGroup:             release.Naming.Group,
+		OriginalReleaseGroup:        release.Naming.OriginalGroup,
 		InfoHash:                    resources.clientEvidence.Result.InfoHash,
 		ClientTorrentPath:           resources.clientEvidence.Result.TorrentPath,
 		ClientTorrentCandidates:     resources.clientEvidence.Result.TorrentCandidates,

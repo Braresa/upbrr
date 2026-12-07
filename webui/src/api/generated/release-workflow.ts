@@ -1462,6 +1462,7 @@ export type NamingFacts = Readonly<{
   Month: number;
   NamePresentation: ReleaseNamePresentation;
   NameWithoutTag: string;
+  OriginalGroup: string;
   OriginalTitle: string;
   OriginalTitleProvenance: FactProvenance;
   Other: readonly string[];

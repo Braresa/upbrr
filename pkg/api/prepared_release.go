@@ -155,7 +155,10 @@ type NamingFacts struct {
 	Region                   string
 	Size                     string
 	Group                    string
-	Disc                     string
+	// OriginalGroup is the group detected from source and scene evidence before
+	// an explicit release group correction replaced Group.
+	OriginalGroup string
+	Disc          string
 	// EditionSet is the finalized multi-edition naming label; category facts remain separate.
 	EditionSet    string
 	Cuts          []string
