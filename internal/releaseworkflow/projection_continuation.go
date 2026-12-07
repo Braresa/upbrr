@@ -12,10 +12,14 @@ import (
 )
 
 // continueTrackerProjection discovers local questions from the exact prepared
-// generation. It never prepares, enriches, hydrates, or runs tracker preflight.
+// generation. It never enriches, hydrates, or runs tracker preflight. It only
+// prepares again when the selected trackers demand facts the generation lacks
+// (such as per-file programme tracks), because the web UI prepares before the
+// trackers are chosen and then asks for projections directly.
 func (m *Module) continueTrackerProjection(
 	ctx context.Context,
 	ownerID string,
+	state State,
 	request api.ContinueReleaseWorkflowRequest,
 	current CommandResult,
 ) (CommandResult, error) {
@@ -33,6 +37,17 @@ func (m *Module) continueTrackerProjection(
 		if !currentCorrections {
 			return CommandResult{}, projectionPreparationRequired()
 		}
+	}
+	if command, stage, required, err := m.planSelectionDemandRefresh(ctx, state, request, current); err != nil {
+		return CommandResult{}, err
+	} else if required {
+		operation, startErr := m.Start(ctx, ownerID, command)
+		if startErr != nil {
+			return CommandResult{}, fmt.Errorf("release workflow continue %s: %w", stage, startErr)
+		}
+		accepted, currentErr := m.Current(ctx, ownerID, operation.WorkflowID)
+		accepted.PreparationOperationID = operation.ID
+		return accepted, currentErr
 	}
 	staleCatalog, err := m.projectionCatalogStale(current)
 	if err != nil {

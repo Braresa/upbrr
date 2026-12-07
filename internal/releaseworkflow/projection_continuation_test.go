@@ -19,11 +19,14 @@ import (
 	"github.com/autobrr/upbrr/pkg/api"
 )
 
-type projectionDiscoveryReadiness struct{ calls int }
+type projectionDiscoveryReadiness struct{ calls, requirementCalls int }
 
+// Requirements reports no extra demand: projection may compare the selected
+// trackers' demand with the prepared generation, but must not prepare again
+// when nothing is missing.
 func (e *projectionDiscoveryReadiness) Requirements(context.Context, []api.TrackerID) (api.MetadataRequirementSet, error) {
-	e.calls++
-	return api.MetadataRequirementSet{}, errors.New("unexpected metadata demand refresh")
+	e.requirementCalls++
+	return api.MetadataRequirementSet{}, nil
 }
 func (e *projectionDiscoveryReadiness) Evaluate(context.Context, api.UploadSubject, []api.TrackerID) (api.InputReadinessEvaluation, error) {
 	e.calls++

@@ -162,7 +162,7 @@ func (m *Module) Continue(
 		return current, nil
 	}
 	if request.Goal == api.WorkflowGoalTrackersProjected {
-		return m.continueTrackerProjection(ctx, ownerID, request, current)
+		return m.continueTrackerProjection(ctx, ownerID, state, request, current)
 	}
 	if request.Intent.Preparation != nil && request.Intent.Preparation.Force && current.Release != nil &&
 		(!continuationPreparationSatisfied(current.Release, request.Intent.Preparation) || requireCompatibleContinuationPreparation(current.Release) != nil) {
