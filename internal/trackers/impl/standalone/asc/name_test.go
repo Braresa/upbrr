@@ -1,0 +1,123 @@
+// Copyright (c) 2025-2026, Audionut and the autobrr contributors.
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+package asc
+
+import (
+	"testing"
+
+	"github.com/autobrr/upbrr/internal/config"
+	"github.com/autobrr/upbrr/internal/metadata"
+	"github.com/autobrr/upbrr/internal/trackers"
+	"github.com/autobrr/upbrr/pkg/api"
+)
+
+// The expected names follow section 16 of the ASC rules (2026-12-01): dots as
+// separators, DDP for E-AC-3, DUAL/MULTi before the group, series without a
+// year, and a second tag after the original group (16.12.7).
+func TestReleaseNameFollowsSection16(t *testing.T) {
+	cases := []struct {
+		name      string
+		request   api.ReleaseNameRequest
+		tv        bool
+		languages []string
+		original  string
+		customTag string
+		want      string
+	}{
+		{
+			name: "UHD remux with dubbing added by another group",
+			request: api.ReleaseNameRequest{
+				Category: "MOVIE", Type: "REMUX", Title: "Ran", Year: 1985, Resolution: "2160p", Source: "BluRay",
+				UHD: "UHD", HDR: "DV HDR", VideoCodec: "HEVC", Audio: "DTS-HD MA 5.1", Tag: "-BRAESA",
+			},
+			languages: []string{"Portuguese", "Japanese"},
+			original:  "LUMiERE",
+			customTag: "BRAESA",
+			want:      "Ran.1985.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA.5.1-LUMiERE.DUAL-BRAESA",
+		},
+		{
+			name: "web-dl dual audio from the releasing group",
+			request: api.ReleaseNameRequest{
+				Category: "MOVIE", Type: "WEBDL", Title: "Inside Out 2", Year: 2024, Resolution: "2160p", Source: "WEB-DL",
+				Service: "DSNP", HDR: "DV HDR", VideoCodec: "H.265", Audio: "DD+ 5.1 Atmos", Tag: "-ASC",
+			},
+			languages: []string{"English", "Portuguese"},
+			want:      "Inside.Out.2.2024.2160p.DSNP.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265.DUAL-ASC",
+		},
+		{
+			name: "season pack without year",
+			request: api.ReleaseNameRequest{
+				Category: "TV", Type: "WEBDL", Title: "The Bear", Year: 2022, Season: "S03", Resolution: "1080p",
+				Source: "WEB-DL", Service: "DSNP", VideoCodec: "H.264", Audio: "DD+ 5.1", Tag: "-ASC",
+			},
+			tv:        true,
+			languages: []string{"English", "Portuguese"},
+			want:      "The.Bear.S03.1080p.DSNP.WEB-DL.DDP5.1.H.264.DUAL-ASC",
+		},
+		{
+			name: "three languages with Portuguese are MULTi",
+			request: api.ReleaseNameRequest{
+				Category: "MOVIE", Type: "ENCODE", Title: "Heat", Year: 1995, Resolution: "1080p", Source: "BluRay",
+				VideoEncode: "x264", Audio: "DTS-HD MA 5.1", Tag: "-ASC",
+			},
+			languages: []string{"English", "Portuguese", "Spanish"},
+			want:      "Heat.1995.1080p.BluRay.DTS-HD.MA.5.1.x264.MULTi-ASC",
+		},
+		{
+			name: "original audio only has no language tag",
+			request: api.ReleaseNameRequest{
+				Category: "MOVIE", Type: "WEBDL", Title: "Past Lives", Year: 2023, Resolution: "1080p", Source: "WEB-DL",
+				Service: "AMZN", VideoCodec: "H.264", Audio: "DD+ 5.1", Tag: "-ASC",
+			},
+			languages: []string{"English"},
+			want:      "Past.Lives.2023.1080p.AMZN.WEB-DL.DDP5.1.H.264-ASC",
+		},
+		{
+			name: "release without a known group uses NoGroup",
+			request: api.ReleaseNameRequest{
+				Category: "MOVIE", Type: "WEBDL", Title: "Past Lives", Year: 2023, Resolution: "1080p", Source: "WEB-DL",
+				Service: "AMZN", VideoCodec: "H.264", Audio: "DD+ 5.1",
+			},
+			languages: []string{"English"},
+			want:      "Past.Lives.2023.1080p.AMZN.WEB-DL.DDP5.1.H.264-NoGroup",
+		},
+	}
+	for _, test := range cases {
+		t.Run(test.name, func(t *testing.T) {
+			generated := metadata.BuildReleaseName(test.request, api.NopLogger{})
+			if generated.GeneratedName == nil {
+				t.Fatal("BuildReleaseName did not produce a structured document")
+			}
+			category := api.CanonicalCategoryMovie
+			if test.tv {
+				category = api.CanonicalCategoryTV
+			}
+			subject := api.UploadSubject{
+				ReleaseName:          generated.Name,
+				ReleaseNameNoTag:     generated.NameNoTag,
+				GeneratedName:        generated.GeneratedName,
+				Identity:             api.ExternalIdentity{Category: category},
+				Release:              api.ReleaseInfo{Category: test.request.Category, Title: test.request.Title, Year: test.request.Year, Group: test.request.Tag},
+				Tag:                  test.request.Tag,
+				AudioLanguages:       test.languages,
+				OriginalReleaseGroup: test.original,
+			}
+			prepared, failure := trackers.PrepareInputWithReleaseNamePolicy(trackers.PreparationInput{
+				Tracker:       "ASC",
+				Meta:          subject,
+				TrackerConfig: config.TrackerConfig{TagForCustomRelease: test.customTag},
+			}, namePolicy())
+			if failure != nil {
+				t.Fatal(failure)
+			}
+			got, err := prepared.ReviewedUploadName()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != test.want {
+				t.Fatalf("name = %q\n want %q", got, test.want)
+			}
+		})
+	}
+}
