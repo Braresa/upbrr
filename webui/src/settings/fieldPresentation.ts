@@ -220,6 +220,10 @@ export const settingsFieldPresentation: Record<string, Record<string, Presentati
       "Description signature",
       "Custom tracker markup appended by supported description builders. Empty adds no custom signature. Unsupported markup is not made portable automatically.",
     ),
+    DisableSignature: field(
+      "Disable upbrr signature",
+      "Omit the default upbrr credit from generated descriptions. A custom signature is still added.",
+    ),
     AddBlurayLink: field(
       "Include Blu-ray.com release link",
       "Include the selected Blu-ray.com release URL when available in shared descriptions. Also enables disc-release lookup.",

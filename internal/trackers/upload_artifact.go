@@ -33,6 +33,7 @@ func prepareTrackerUploadTorrentWithRegistry(
 	tracker string,
 	trackerConfig config.TrackerConfig,
 	registry *Registry,
+	contentName string,
 ) (api.UploadSubject, error) {
 	source, announce, hasPolicy, err := trackerUploadTorrentFieldsWithRegistry(tracker, trackerConfig, registry)
 	if err != nil {
@@ -76,7 +77,7 @@ func prepareTrackerUploadTorrentWithRegistry(
 	if err != nil {
 		return api.UploadSubject{}, fmt.Errorf("trackers: prepare %s upload torrent path: %w", normalizeTrackerName(tracker), err)
 	}
-	if err := WritePersonalizedTorrent(basePath, artifactPath, announce, source); err != nil {
+	if err := writePersonalizedTorrent(basePath, artifactPath, announce, source, "", contentName); err != nil {
 		return api.UploadSubject{}, fmt.Errorf("trackers: prepare %s upload torrent artifact: %w", normalizeTrackerName(tracker), err)
 	}
 	meta.TorrentPath = artifactPath
@@ -259,10 +260,10 @@ func WriteUploadTorrent(sourcePath string, outputPath string) error {
 // announce and source values plus canonical upload metadata, and atomically writes
 // outputPath with mode 0600.
 func WritePersonalizedTorrent(sourcePath string, outputPath string, announceURL string, source string) error {
-	return writePersonalizedTorrent(sourcePath, outputPath, announceURL, source, "")
+	return writePersonalizedTorrent(sourcePath, outputPath, announceURL, source, "", "")
 }
 
-func writePersonalizedTorrent(sourcePath string, outputPath string, announceURL string, source string, torrentURL string) error {
+func writePersonalizedTorrent(sourcePath string, outputPath string, announceURL string, source string, torrentURL string, contentName string) error {
 	torrentMeta, err := metainfo.LoadFromFile(sourcePath)
 	if err != nil {
 		return fmt.Errorf("trackers: load torrent artifact: %w", err)
@@ -272,7 +273,7 @@ func writePersonalizedTorrent(sourcePath string, outputPath string, announceURL 
 		torrentMeta.Comment += "\n" + pageURL
 	}
 
-	if err := rewriteTorrentInfoSource(torrentMeta, source, "torrent artifact"); err != nil {
+	if err := rewriteTorrentInfo(torrentMeta, source, contentName, "torrent artifact"); err != nil {
 		return err
 	}
 
@@ -285,11 +286,16 @@ func writePersonalizedTorrent(sourcePath string, outputPath string, announceURL 
 }
 
 func rewriteTorrentInfoSource(torrentMeta *metainfo.MetaInfo, source string, context string) error {
+	return rewriteTorrentInfo(torrentMeta, source, "", context)
+}
+
+func rewriteTorrentInfo(torrentMeta *metainfo.MetaInfo, source string, contentName string, context string) error {
 	info, err := torrentMeta.UnmarshalInfo()
 	if err != nil {
 		return fmt.Errorf("trackers: unmarshal %s info: %w", context, err)
 	}
 	info.Source = strings.TrimSpace(source)
+	renameTorrentContent(&info, contentName)
 	infoBytes, err := bencode.Marshal(info)
 	if err != nil {
 		return fmt.Errorf("trackers: marshal %s info: %w", context, err)

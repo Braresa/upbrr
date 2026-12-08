@@ -65,6 +65,7 @@ const fieldGroups: Record<string, Array<{ title: string; keys: string[] }>> = {
         "ScreenshotHeader",
         "DiscMenuHeader",
         "CustomSignature",
+        "DisableSignature",
       ],
     },
   ],
@@ -174,7 +175,7 @@ const fieldGroups: Record<string, Array<{ title: string; keys: string[] }>> = {
     },
     {
       title: "Client handling",
-      keys: ["TorrentClient", "LinkDirName", "SkipIfRehash", "InjectDelay"],
+      keys: ["TorrentClient", "LinkDirName", "RenameTorrentContent", "SkipIfRehash", "InjectDelay"],
     },
   ],
   TorrentClients: [

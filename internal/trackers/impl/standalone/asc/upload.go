@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/autobrr/go-torrent/metainfo"
+
 	"github.com/autobrr/upbrr/internal/httpclient"
 	"github.com/autobrr/upbrr/internal/metadata/metautil"
 	"github.com/autobrr/upbrr/internal/providerid"
@@ -257,7 +259,7 @@ func prepareUpload(ctx context.Context, req trackers.PreparationInput) (trackers
 	case len(shots) < minScreenshots:
 		blocked = fmt.Sprintf("ASC requires at least %d screenshots (rule 15.2.24)", minScreenshots)
 	default:
-		blocked = torrentNameMismatch(req.Meta, releaseName)
+		blocked = torrentNameMismatch(torrentPath, releaseName)
 	}
 	preview := buildUploadPreview(releaseName, fields, torrentPath, shots, blocked)
 	if req.Intent != trackers.PreparationIntentUpload {
@@ -321,15 +323,23 @@ func buildUploadPreview(releaseName string, fields map[string][]string, torrentP
 	})
 }
 
-// torrentNameMismatch reports when the file (or folder) in the .torrent is not
-// named after the release: the site reads the name from it and refuses the
-// upload otherwise (section 16). Episode files inside a folder are not checked.
-func torrentNameMismatch(meta api.UploadSubject, releaseName string) string {
-	source := strings.TrimRight(strings.TrimSpace(meta.SourcePath), `/\`)
-	if source == "" || strings.TrimSpace(releaseName) == "" {
+// torrentNameMismatch reports when the file (or folder) inside the .torrent
+// is not named after the release: the site reads the name from it and refuses
+// the upload otherwise (section 16). Episode files inside a folder are not
+// checked. With rename_torrent_content the .torrent already carries the name.
+func torrentNameMismatch(torrentPath string, releaseName string) string {
+	if strings.TrimSpace(torrentPath) == "" || strings.TrimSpace(releaseName) == "" {
 		return ""
 	}
-	base := filepath.Base(source)
+	torrent, err := metainfo.LoadFromFile(torrentPath)
+	if err != nil {
+		return ""
+	}
+	info, err := torrent.UnmarshalInfo()
+	if err != nil {
+		return ""
+	}
+	base := info.BestName()
 	name := base
 	if ext := filepath.Ext(base); videoExtensions[strings.ToLower(ext)] {
 		name = strings.TrimSuffix(base, ext)
@@ -337,8 +347,8 @@ func torrentNameMismatch(meta api.UploadSubject, releaseName string) string {
 	if strings.EqualFold(name, releaseName) {
 		return ""
 	}
-	return fmt.Sprintf("ASC reads the release name from the torrent: rename %q to %q (keep the extension) and prepare it again",
-		base, releaseName)
+	return fmt.Sprintf("ASC reads the release name from the torrent: name the content %q instead of %q "+
+		"(enable rename_torrent_content for ASC, or rename the file and prepare it again)", releaseName, base)
 }
 
 var videoExtensions = map[string]bool{".mkv": true, ".mp4": true, ".avi": true, ".ts": true, ".m2ts": true, ".iso": true}

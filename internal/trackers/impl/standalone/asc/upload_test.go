@@ -16,6 +16,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/autobrr/go-torrent/bencode"
+	"github.com/autobrr/go-torrent/metainfo"
+
 	"github.com/autobrr/upbrr/internal/trackers/impl/commonhttp"
 	"github.com/autobrr/upbrr/internal/trackers/submission"
 	"github.com/autobrr/upbrr/pkg/api"
@@ -224,19 +227,38 @@ func TestSubmitLeavesServerErrorsUncertain(t *testing.T) {
 func TestTorrentNameMustMatchTheReleaseName(t *testing.T) {
 	const name = "Ran.1985.2160p.UHD.BluRay.REMUX.DV.HDR.HEVC.DTS-HD.MA5.1-LUMiERE.DUAL-BRAESA"
 	cases := []struct {
-		source  string
-		blocked bool
+		inTorrent string
+		multi     bool
+		blocked   bool
 	}{
-		{"/data/uploads/" + name + ".mkv", false},
-		{"/data/uploads/" + strings.ToLower(name) + ".mkv", false},
-		{"/data/uploads/Ran.1985.UHD.BluRay.REMUX.2160p.DDP-5.1-LUMiERE.mkv", true},
-		{"/data/uploads/" + name, false},
-		{"/data/uploads/Ran.1985.UHD.BluRay.REMUX-LUMiERE", true},
+		{name + ".mkv", false, false},
+		{strings.ToLower(name) + ".mkv", false, false},
+		{"Ran.1985.UHD.BluRay.REMUX.2160p.DDP-5.1-LUMiERE.mkv", false, true},
+		{name, true, false},
+		{"Ran.1985.UHD.BluRay.REMUX-LUMiERE", true, true},
 	}
 	for _, test := range cases {
-		reason := torrentNameMismatch(api.UploadSubject{SourcePath: test.source}, name)
+		info := metainfo.Info{PieceLength: 16 * 1024, Pieces: make([]byte, 20), Name: test.inTorrent, Length: 4}
+		if test.multi {
+			info.Length = 0
+			info.Files = []metainfo.FileInfo{{Length: 4, Path: []string{"a.mkv"}}}
+		}
+		infoBytes, err := bencode.Marshal(info)
+		if err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(t.TempDir(), "asc.torrent")
+		file, err := os.Create(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := (&metainfo.MetaInfo{InfoBytes: infoBytes}).Write(file); err != nil {
+			t.Fatal(err)
+		}
+		_ = file.Close()
+		reason := torrentNameMismatch(path, name)
 		if (reason != "") != test.blocked {
-			t.Fatalf("%s: reason = %q, blocked want %t", test.source, reason, test.blocked)
+			t.Fatalf("%s: reason = %q, blocked want %t", test.inTorrent, reason, test.blocked)
 		}
 		if test.blocked && !strings.Contains(reason, name) {
 			t.Fatalf("reason does not tell the expected name: %q", reason)

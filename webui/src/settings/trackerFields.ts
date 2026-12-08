@@ -89,6 +89,11 @@ const trackerFieldMeta: Record<string, FieldMeta> = {
     label: "Custom release group tag",
     help: "For supported localized UNIT3D naming and ASC, preserve the original group before this tag when the reviewed group matches it. Does not universally replace the release group.",
   }),
+  RenameTorrentContent: boolField("RenameTorrentContent", {
+    label: "Name torrent content after the release",
+    advanced: true,
+    help: "Name the file (or folder) inside this tracker's torrent after its reviewed release name, with dots between words. Pieces are reused. Requires client file linking, which stages a link with the new name.",
+  }),
   CheckForRules: boolField("CheckForRules", {
     label: "Rule-check preference (compatibility)",
     help: "Retained for compatibility; not currently used to switch tracker rule validation on or off.",

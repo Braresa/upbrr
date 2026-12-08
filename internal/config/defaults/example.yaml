@@ -83,6 +83,7 @@ description_settings:
   screenshot_header: ""
   disc_menu_header: ""
   custom_signature: ""
+  disable_signature: false
   add_bluray_link: false
   use_bluray_images: false
   bluray_image_size: 250
@@ -164,6 +165,7 @@ trackers:
     announce_url: ""
     anon: false
     tag_for_custom_release: ""
+    rename_torrent_content: false
   AZ:
     link_dir_name: ""
     announce_url: ""
@@ -208,6 +210,7 @@ trackers:
     anon: false
     modq: false
     tag_for_custom_release: ""
+    rename_torrent_content: false
   CZ:
     link_dir_name: ""
     announce_url: ""
@@ -388,6 +391,7 @@ trackers:
     api_key: ""
     anon: false
     tag_for_custom_release: ""
+    rename_torrent_content: false
   SC:
     link_dir_name: ""
     api_key: ""

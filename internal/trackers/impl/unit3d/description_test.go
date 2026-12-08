@@ -567,3 +567,15 @@ func TestBuildUnit3DDescriptionFiltersMenuImagesFromScreenshots(t *testing.T) {
 		t.Fatalf("expected menu image to appear only once, got %d times in %q", count, result)
 	}
 }
+
+func TestBuildUnit3DDescriptionCanDisableTheDefaultSignature(t *testing.T) {
+	meta := api.UploadSubject{DescriptionTemplate: "Template"}
+	cfg := config.Config{Description: config.DescriptionSettingsConfig{DisableSignature: true}}
+	result, err := buildUnit3DDescription(context.Background(), "AITHER", meta, cfg, config.TrackerConfig{}, api.NopLogger{}, "", nil, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !strings.Contains(result, "Template") || strings.Contains(result, "upbrr") {
+		t.Fatalf("description = %q", result)
+	}
+}

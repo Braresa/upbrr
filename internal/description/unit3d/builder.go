@@ -202,7 +202,7 @@ func ComposeDescription(
 	if customSignature := strings.TrimSpace(appConfig.Description.CustomSignature); customSignature != "" {
 		appendUniquePart(customSignature, "custom_signature")
 		logger.Tracef("trackers: unit3d desc part=custom_signature len=%d", len(customSignature))
-	} else {
+	} else if !appConfig.Description.DisableSignature {
 		link, text := UppbrrSignatureLink()
 		appendUniquePart(fmt.Sprintf("[right][url=%s][size=4]%s[/size][/url][/right]", link, text), "signature")
 		logger.Tracef("trackers: unit3d desc part=signature")

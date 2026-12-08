@@ -155,7 +155,7 @@ func PersistReconstructedRegisteredTorrent(
 		LogRegisteredTorrentUnavailable(logger, tracker)
 		return ""
 	}
-	if err := writePersonalizedTorrent(sourcePath, outputPath, announceURL, source, torrentURL); err != nil {
+	if err := writePersonalizedTorrent(sourcePath, outputPath, announceURL, source, torrentURL, ""); err != nil {
 		LogRegisteredTorrentUnavailable(logger, tracker)
 		return ""
 	}

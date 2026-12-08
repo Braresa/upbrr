@@ -278,7 +278,7 @@ func TestPrepareTrackerUploadTorrentCreatesSpecificArtifact(t *testing.T) {
 	meta, err := prepareTrackerUploadTorrentWithRegistry(api.UploadSubject{
 		SourcePath:  sourcePath,
 		TorrentPath: baseTorrentPath,
-	}, dbPath, "HDB", config.TrackerConfig{AnnounceURL: "https://new.example/announce"}, hdbArtifactRegistry(t))
+	}, dbPath, "HDB", config.TrackerConfig{AnnounceURL: "https://new.example/announce"}, hdbArtifactRegistry(t), "")
 	if err != nil {
 		t.Fatalf("prepare tracker torrent: %v", err)
 	}
@@ -331,7 +331,7 @@ func TestPrepareTrackerUploadTorrentUsesDefaultAnnounce(t *testing.T) {
 	meta, err := prepareTrackerUploadTorrentWithRegistry(api.UploadSubject{
 		SourcePath:  sourcePath,
 		TorrentPath: baseTorrentPath,
-	}, filepath.Join(tmp, "state", "upbrr.db"), "AZ", config.TrackerConfig{}, registry)
+	}, filepath.Join(tmp, "state", "upbrr.db"), "AZ", config.TrackerConfig{}, registry, "")
 	if err != nil {
 		t.Fatalf("prepare tracker torrent: %v", err)
 	}
@@ -356,7 +356,7 @@ func TestPrepareTrackerUploadTorrentUsesBTNAnnounceURL(t *testing.T) {
 	meta, err := prepareTrackerUploadTorrentWithRegistry(api.UploadSubject{
 		SourcePath:  sourcePath,
 		TorrentPath: baseTorrentPath,
-	}, filepath.Join(tmp, "state", "upbrr.db"), "BTN", config.TrackerConfig{AnnounceURL: "https://tracker.btn.example/announce/passkey"}, btnArtifactRegistry(t))
+	}, filepath.Join(tmp, "state", "upbrr.db"), "BTN", config.TrackerConfig{AnnounceURL: "https://tracker.btn.example/announce/passkey"}, btnArtifactRegistry(t), "")
 	if err != nil {
 		t.Fatalf("prepare tracker torrent: %v", err)
 	}
@@ -386,7 +386,7 @@ func TestPrepareTrackerUploadTorrentFailsBTNWithoutRequiredAnnounceURL(t *testin
 		SourcePath:  sourcePath,
 		TorrentPath: baseTorrentPath,
 	}
-	got, err := prepareTrackerUploadTorrentWithRegistry(meta, dbPath, "BTN", config.TrackerConfig{}, btnArtifactRegistry(t))
+	got, err := prepareTrackerUploadTorrentWithRegistry(meta, dbPath, "BTN", config.TrackerConfig{}, btnArtifactRegistry(t), "")
 	if err == nil || !strings.Contains(err.Error(), "required announce URL is missing") {
 		t.Fatalf("prepare tracker torrent error = %v", err)
 	}
@@ -415,7 +415,7 @@ func TestPrepareTrackerUploadTorrentWithoutPolicyStillCreatesSpecificArtifact(t 
 	got, err := prepareTrackerUploadTorrentWithRegistry(api.UploadSubject{
 		SourcePath:  sourcePath,
 		TorrentPath: baseTorrentPath,
-	}, filepath.Join(tmp, "state", "upbrr.db"), "EXAMPLE", config.TrackerConfig{}, nil)
+	}, filepath.Join(tmp, "state", "upbrr.db"), "EXAMPLE", config.TrackerConfig{}, nil, "")
 	if err != nil {
 		t.Fatalf("prepare tracker torrent: %v", err)
 	}
@@ -592,7 +592,7 @@ func TestTrackerAssignedBaseDoesNotFallBackOrRewriteOtherLane(t *testing.T) {
 	}
 	database := filepath.Join(dir, "state", "upbrr.db")
 	for index, tracker := range []string{"ALPHA", "BETA"} {
-		prepared, err := prepareTrackerUploadTorrentWithRegistry(subject, database, tracker, config.TrackerConfig{}, nil)
+		prepared, err := prepareTrackerUploadTorrentWithRegistry(subject, database, tracker, config.TrackerConfig{}, nil, "")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -605,14 +605,14 @@ func TestTrackerAssignedBaseDoesNotFallBackOrRewriteOtherLane(t *testing.T) {
 			t.Fatalf("wrong tracker base: %+v", info)
 		}
 	}
-	if _, err := prepareTrackerUploadTorrentWithRegistry(subject, database, "MISSING", config.TrackerConfig{}, nil); err == nil {
+	if _, err := prepareTrackerUploadTorrentWithRegistry(subject, database, "MISSING", config.TrackerConfig{}, nil, ""); err == nil {
 		t.Fatal("missing assignment fell back")
 	}
 	artifact := subject.TrackerTorrentArtifacts["ALPHA"]
 	mi := readTestMetaInfo(t, artifact.Path)
 	mi.Comment = "changed outer metadata"
 	writeTestMetaInfo(t, artifact.Path, mi)
-	if _, err := prepareTrackerUploadTorrentWithRegistry(subject, database, "ALPHA", config.TrackerConfig{}, nil); err == nil {
+	if _, err := prepareTrackerUploadTorrentWithRegistry(subject, database, "ALPHA", config.TrackerConfig{}, nil, ""); err == nil {
 		t.Fatal("changed artifact bytes accepted")
 	}
 }

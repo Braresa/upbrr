@@ -240,7 +240,8 @@ func (s *Service) prepareUploadPlans(
 				}
 			}
 			trackerCfg := applyTrackerConfigOverrides(trackerConfigFor(s.cfg, tracker), meta.TrackerConfigOverrides)
-			trackerMeta, err := prepareTrackerUploadTorrentWithRegistry(meta, s.cfg.MainSettings.DBPath, tracker, trackerCfg, s.registry)
+			contentName := trackerTorrentContentName(trackerCfg, projections, tracker)
+			trackerMeta, err := prepareTrackerUploadTorrentWithRegistry(meta, s.cfg.MainSettings.DBPath, tracker, trackerCfg, s.registry, contentName)
 			if err != nil {
 				slot.failure = trackerFailure(tracker, "artifact", err)
 				slots[idx] = slot

@@ -235,6 +235,7 @@ type DescriptionSettingsConfig struct {
 	ScreenshotHeader        string `yaml:"screenshot_header"`
 	DiscMenuHeader          string `yaml:"disc_menu_header"`
 	CustomSignature         string `yaml:"custom_signature"`
+	DisableSignature        bool   `yaml:"disable_signature"`
 	AddBlurayLink           bool   `yaml:"add_bluray_link"`
 	UseBlurayImages         bool   `yaml:"use_bluray_images"`
 	BlurayImageSize         int    `yaml:"bluray_image_size"`
@@ -359,6 +360,10 @@ type TrackerConfig struct {
 	PersonalReleaseGroups CSVList        `yaml:"personal_release_groups" json:"PersonalReleaseGroups"`
 	InternalGroups        CSVList        `yaml:"internal_groups" json:"InternalGroups"`
 	Unknown               map[string]any `yaml:"-" json:"-"`
+
+	// RenameTorrentContent names the file or folder inside this tracker's
+	// torrent after its release name. Requires client linking.
+	RenameTorrentContent bool `yaml:"rename_torrent_content" json:"RenameTorrentContent"`
 }
 
 type trackerConfigAlias TrackerConfig

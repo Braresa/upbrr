@@ -88,8 +88,10 @@ func buildDescription(req trackers.PreparationInput, assets trackers.Description
 	}
 
 	// upbrr signature
-	link, text := descriptionunit3d.UppbrrSignatureLink()
-	parts = append(parts, fmt.Sprintf("[center][url=%s][size=2]%s[/size][/url][/center]", link, text))
+	if !req.Runtime.Description.DisableSignature {
+		link, text := descriptionunit3d.UppbrrSignatureLink()
+		parts = append(parts, fmt.Sprintf("[center][url=%s][size=2]%s[/size][/url][/center]", link, text))
+	}
 
 	// finalize description
 	finalDescription := finalizeDescription(strings.TrimSpace(strings.Join(parts, "\n\n")))

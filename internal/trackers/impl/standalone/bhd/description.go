@@ -59,7 +59,9 @@ func buildDescription(meta api.UploadSubject, cfg config.Config, assets trackers
 	if screenshots := buildDiscScreenshotSection(meta, images, screenshotLimit); screenshots != "" {
 		parts = append(parts, screenshots)
 	}
-	parts = append(parts, `[align=right][url=https://github.com/autobrr/upbrr]Uploaded by upbrr[/url][/align]`)
+	if !cfg.Description.DisableSignature {
+		parts = append(parts, `[align=right][url=https://github.com/autobrr/upbrr]Uploaded by upbrr[/url][/align]`)
+	}
 	return strings.TrimSpace(strings.Join(parts, "\n\n"))
 }
 
