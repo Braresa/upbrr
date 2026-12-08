@@ -133,7 +133,7 @@ func Profile() standalone.Profile {
 			AnyOf:       []trackers.MetadataField{trackers.MetadataFieldGenres},
 			Disposition: api.RuleDispositionStrict,
 		}}},
-		UploadArtifactPolicy:  &trackers.UploadArtifactPolicy{Source: sourceFlag, RequireAnnounce: true},
+		UploadArtifactPolicy:  &trackers.UploadArtifactPolicy{Source: torrentSource, RequireAnnounce: true},
 		AudioPolicy:           &trackers.AudioPolicy{AllowBloat: true},
 		TorrentIdentityPolicy: &trackers.TorrentIdentityPolicy{TrackerURLPatterns: []string{"amigos-share.club"}},
 	}

@@ -745,7 +745,7 @@ func TestNewRegistryOwnsUploadArtifactPolicies(t *testing.T) {
 	want := map[string]trackers.UploadArtifactPolicy{
 		"ACM": {Source: "AsianCinema"},
 		"AR":  {Source: "AlphaRatio", RequireAnnounce: true},
-		"ASC": {Source: "ASC", RequireAnnounce: true},
+		"ASC": {Source: "amigos-share.club", RequireAnnounce: true}, // the site rewrites info.source to its domain
 		"AZ":  {Source: "AvistaZ", DefaultAnnounce: "https://tracker.avistaz.to/announce"},
 		"BHDTV": {
 			Source:          "BIT-HDTV",

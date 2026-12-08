@@ -18,7 +18,10 @@ const (
 	baseURL    = "https://amigos-share.club"
 	apiURL     = baseURL + "/api/v1"
 	sourceFlag = "ASC"
-	userAgent  = "upbrr"
+	// torrentSource is the info source the site writes into registered
+	// torrents; using it keeps the local info hash equal to the site one.
+	torrentSource = "amigos-share.club"
+	userAgent     = "upbrr"
 
 	categoryMovies = 4
 	categorySeries = 3

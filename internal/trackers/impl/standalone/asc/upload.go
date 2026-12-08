@@ -288,7 +288,7 @@ func prepareUpload(ctx context.Context, req trackers.PreparationInput) (trackers
 		registeredPath := ""
 		if announceURL != "" && artifactPath != "" {
 			registeredPath = trackers.PersistReconstructedRegisteredTorrent(
-				req.Logger, sourceFlag, torrentPath, artifactPath, announceURL, sourceFlag, result.url,
+				req.Logger, sourceFlag, torrentPath, artifactPath, announceURL, torrentSource, result.url,
 			)
 		}
 		return api.UploadSummary{
