@@ -69,10 +69,11 @@ func hasPortuguese(languages []string) bool {
 // brazilianTitle reports national content, which is exempt from the
 // Portuguese audio and subtitle rules.
 func brazilianTitle(meta api.UploadSubject) bool {
-	if meta.ProviderMetadata.TMDB == nil {
-		return false
+	var provider string
+	if meta.ProviderMetadata.TMDB != nil {
+		provider = meta.ProviderMetadata.TMDB.OriginalLanguage
 	}
-	return languageutil.SameLanguage(meta.ProviderMetadata.TMDB.OriginalLanguage, "pt")
+	return languageutil.SameLanguage(trackers.PreferredOriginalLanguage(meta, provider), "pt")
 }
 
 func standaloneDisc(meta api.UploadSubject) bool {

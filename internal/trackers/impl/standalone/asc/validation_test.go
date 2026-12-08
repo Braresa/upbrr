@@ -15,7 +15,11 @@ func TestValidationFailuresFollowUploadRules(t *testing.T) {
 		mutate func(*api.UploadSubject)
 		want   map[string]api.RuleDisposition
 	}{
-		{name: "dual-audio remux passes", mutate: func(*api.UploadSubject) {}, want: map[string]api.RuleDisposition{}},
+		{
+			name:   "dual-audio remux passes",
+			mutate: func(*api.UploadSubject) {},
+			want:   map[string]api.RuleDisposition{},
+		},
 		{
 			name:   "other categories are refused",
 			mutate: func(m *api.UploadSubject) { m.Identity.Category = api.CanonicalCategoryUnknown },

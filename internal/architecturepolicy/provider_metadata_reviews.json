@@ -247,6 +247,14 @@
     "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers.",
     "sha256": "bac7ae377ed4621563d56b2da929325f20efbac2be85d567897202b519c28fb8"
   },
+  "internal/trackers/impl/standalone/asc/attributes.go:attributeIDs": {
+    "reason": "Braresa fork ASC API v1 review: calls reviewed ASC provider consumers; audit together with genreAttributes, uploadFields, fetchCover and brazilianTitle.",
+    "sha256": "986a4680f704c3292d02cf9db4010ae01f606d3e14391b0d09e6fb4b4efbc3c2"
+  },
+  "internal/trackers/impl/standalone/asc/attributes.go:genreAttributes": {
+    "reason": "Braresa fork ASC API v1 review: manual year, original language and genres take precedence over TMDB evidence (trackers.PreferredYear, trackers.PreferredOriginalLanguage, manual EffectiveMetadata.Genres); the TMDB poster and genre ids are used only as provider evidence without a manual counterpart.",
+    "sha256": "b7bf48e9efd6cdb9e98821488704a56f269791a67fc242618389c6fe8ab52cdc"
+  },
   "internal/trackers/impl/standalone/asc/description.go:buildCastSection": {
     "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers.",
     "sha256": "6ed55541d2c3733d026f7929794576859886e92e3240edf76148ffa757fda99e"
@@ -332,8 +340,8 @@
     "sha256": "c31c114245d785d79ff5c2f0b1e48b2d51355ada74ac0dc51a183b6676834a0c"
   },
   "internal/trackers/impl/standalone/asc/profile.go:Profile": {
-    "reason": "Partial-season review-fix audit: provider/manual title and year precedence and currentness guards remain unchanged; part placement and versioned naming omissions preserve canonical coverage.",
-    "sha256": "e4d9601f70baf80257409a8cd5411ab2379e07199c21fa2aed624563f2492d8e"
+    "reason": "Braresa fork ASC API v1 review: calls reviewed ASC provider consumers; audit together with genreAttributes, uploadFields, fetchCover and brazilianTitle.",
+    "sha256": "8fc87051f368b9de97ac13f85da59f88a61294e43e6fcce242c88f8611b4d2e3"
   },
   "internal/trackers/impl/standalone/asc/questionnaire.go:buildQuestionnaire": {
     "reason": "Retains answered controls and displays the same resolved values as upload. Nonempty questionnaire overview/genre answers precede localized and base provider defaults; manual genres still bypass localized genres, and blank answers preserve existing fallbacks.",
@@ -359,21 +367,37 @@
     "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers.",
     "sha256": "a7f5860f543862cb27bae94cac7667654dd6e7cd89150aa084af3a5c7f6aee25"
   },
+  "internal/trackers/impl/standalone/asc/upload.go:fetchCover": {
+    "reason": "Braresa fork ASC API v1 review: manual year, original language and genres take precedence over TMDB evidence (trackers.PreferredYear, trackers.PreferredOriginalLanguage, manual EffectiveMetadata.Genres); the TMDB poster and genre ids are used only as provider evidence without a manual counterpart.",
+    "sha256": "b9d0e3870614b32e18b8e3e47380e1202f5c87af90aaf54f45787c07f35df973"
+  },
   "internal/trackers/impl/standalone/asc/upload.go:prepareUpload": {
-    "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers.",
-    "sha256": "7876269547cf64d970a9a62c5bedff673618a9295caa690c96d314d3d9a05b99"
+    "reason": "Braresa fork ASC API v1 review: calls reviewed ASC provider consumers; audit together with genreAttributes, uploadFields, fetchCover and brazilianTitle.",
+    "sha256": "1bb3b2bb02768f7bcf0f8616cbb7d658ba5268550647310a54829aa918e92d98"
   },
   "internal/trackers/impl/standalone/asc/upload.go:prepareUploadState": {
     "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers.",
     "sha256": "070486d7f89d03140909ffaeb2a352b8d26af988cb0b8b033d1b2f2b1f4b2036"
   },
+  "internal/trackers/impl/standalone/asc/upload.go:uploadFields": {
+    "reason": "Braresa fork ASC API v1 review: manual year, original language and genres take precedence over TMDB evidence (trackers.PreferredYear, trackers.PreferredOriginalLanguage, manual EffectiveMetadata.Genres); the TMDB poster and genre ids are used only as provider evidence without a manual counterpart.",
+    "sha256": "ba93c0dfe28e14a30cfd26489a444d904c2a7bd393f5341844f57f204f67ad04"
+  },
+  "internal/trackers/impl/standalone/asc/validation.go:brazilianTitle": {
+    "reason": "Braresa fork ASC API v1 review: manual year, original language and genres take precedence over TMDB evidence (trackers.PreferredYear, trackers.PreferredOriginalLanguage, manual EffectiveMetadata.Genres); the TMDB poster and genre ids are used only as provider evidence without a manual counterpart.",
+    "sha256": "c75c53f96a194b7991c681c2b5366612524c2d8ee1e075226db413c471c28ec8"
+  },
   "internal/trackers/impl/standalone/asc/validation.go:validatePayloadFields": {
     "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers.",
     "sha256": "4bb647cc901e533a1ca7945b5c7778c5fe81b4c920fa3076c1ff1557355b1798"
   },
+  "internal/trackers/impl/standalone/asc/validation.go:validationFailures": {
+    "reason": "Braresa fork ASC API v1 review: calls reviewed ASC provider consumers; audit together with genreAttributes, uploadFields, fetchCover and brazilianTitle.",
+    "sha256": "180deda1ada7ea87c96056afa0dda263c0a6868e7e10ed8263f62742571c27bb"
+  },
   "internal/trackers/impl/standalone/asc/validation.go:validationPolicy": {
-    "reason": "Questionnaire gating review: genre and overview retain explicit-answer precedence over existing finalized metadata fallbacks. Missing IMDb and poster remain independent strict failures.",
-    "sha256": "6872b678427d185bf74b0a352c1b3b4a8f40a858fb9aac15a40eb2874ed853a4"
+    "reason": "Braresa fork ASC API v1 review: calls reviewed ASC provider consumers; audit together with genreAttributes, uploadFields, fetchCover and brazilianTitle.",
+    "sha256": "7dd66d484824bddc0eddb91faaa16025ee7ce4ea75358be449e59d529f71c5af"
   },
   "internal/trackers/impl/standalone/bhd/name.go:applyBHDNameQualifiers": {
     "reason": "Preserves manual alternate titles, title components and year authority. TV year decisions use current source/generation-bound matching TVDB disambiguation independently of centrally selected IMDb titles and movie years.",
@@ -408,8 +432,8 @@
     "sha256": "ed1c1a77df8f4845f3ab494b716917891fbfe438061dc6bd5497ba744cb622d6"
   },
   "internal/trackers/impl/standalone/bjs/description.go:buildDescription": {
-    "reason": "provider-only identity, descriptive, transport, media, policy, or episode evidence; no manually-correctable field selector observed Screenshot notices consume selected image processing evidence only; provider/manual metadata precedence and tracker markup remain unchanged.",
-    "sha256": "9db75f72ab2ad7bb99e0ac73f90c380b379bf6397f9d607a2eb409b62647ef23"
+    "reason": "provider-only identity, descriptive, transport, media, policy, or episode evidence; no manually-correctable field selector observed Screenshot notices consume selected image processing evidence only; provider/manual metadata precedence and tracker markup remain unchanged. Braresa fork: the optional upbrr signature guard (description.disable_signature) leaves provider metadata use unchanged.",
+    "sha256": "07a24ae2eba28cdaa93631e45eb79a735ecb95cad8396100ed8f2aebd9463b91"
   },
   "internal/trackers/impl/standalone/bjs/description.go:resolveDirectors": {
     "reason": "provider-only identity, descriptive, transport, media, policy, or episode evidence; no manually-correctable field selector observed",
@@ -500,8 +524,8 @@
     "sha256": "063f69eacb649728e0b339bb5635fc3cdcca378bacbdff4b7335b86610b45897"
   },
   "internal/trackers/impl/standalone/bt/description.go:buildDescription": {
-    "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers. Screenshot notices consume selected image processing evidence only; provider/manual metadata precedence and tracker markup remain unchanged.",
-    "sha256": "06fa3c2d727a2fdc154dcc7d754f17de4ad36d830a30ab1e8e7b85e16f375687"
+    "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers. Screenshot notices consume selected image processing evidence only; provider/manual metadata precedence and tracker markup remain unchanged. Braresa fork: the optional upbrr signature guard (description.disable_signature) leaves provider metadata use unchanged.",
+    "sha256": "3ffe4a1eb281ebf193e61bdb0b6395cc6d7cb2f28b151da2bc0213935e17c0a7"
   },
   "internal/trackers/impl/standalone/bt/description.go:resolveDirectors": {
     "reason": "provider-only identity, descriptive, transport, media, policy, or episode evidence; no manually-correctable field selector observed",
@@ -960,8 +984,8 @@
     "sha256": "ebd180e1f84731eb81c40fe5a7cd94d985113af8b8bfab22fe370788fd743551"
   },
   "internal/trackers/impl/standalone/hds/description.go:buildDescription": {
-    "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers. Screenshot notices consume selected image processing evidence only; provider/manual metadata precedence and tracker markup remain unchanged.",
-    "sha256": "95322fe614377ca5a3cfe731d1fe4900d097eaff0b6cdcc142e62b22ba739113"
+    "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers. Screenshot notices consume selected image processing evidence only; provider/manual metadata precedence and tracker markup remain unchanged. Braresa fork: the optional upbrr signature guard (description.disable_signature) leaves provider metadata use unchanged.",
+    "sha256": "69b76f4b927451db3eeaeef936cab4d03162f7e969a2d9c0c3206834ecde4efa"
   },
   "internal/trackers/impl/standalone/hds/description.go:prepareDescription": {
     "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers.",
@@ -1008,8 +1032,8 @@
     "sha256": "7e89c7505b94a7bd7ae8bf30d82c1752e5fdc97dc7ce7f992ed45ac629a810a8"
   },
   "internal/trackers/impl/standalone/hdt/description.go:buildDescription": {
-    "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers. Screenshot notices consume selected image processing evidence only; provider/manual metadata precedence and tracker markup remain unchanged.",
-    "sha256": "f191aea957958376b0a58ba5bd2fb251777ebe8f6941b80abb3b601f3ee93e08"
+    "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers. Screenshot notices consume selected image processing evidence only; provider/manual metadata precedence and tracker markup remain unchanged. Braresa fork: the optional upbrr signature guard (description.disable_signature) leaves provider metadata use unchanged.",
+    "sha256": "318aca6483e967c047d7b8c6be5f89babf2a437b0005ad1f886ba91c0fbeb36d"
   },
   "internal/trackers/impl/standalone/hdt/description.go:prepareDescription": {
     "reason": "Calls reviewed provider consumers; audit this caller together with its provider-value helpers.",

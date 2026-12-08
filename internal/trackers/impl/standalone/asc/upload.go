@@ -57,6 +57,7 @@ func uploadFields(meta api.UploadSubject, options uploadOptions) (map[string][]s
 	if year == 0 && meta.ProviderMetadata.TMDB != nil {
 		year = meta.ProviderMetadata.TMDB.Year
 	}
+	year = trackers.PreferredYear(meta, year)
 	if year == 0 {
 		return nil, errors.New("trackers: ASC requires the release year")
 	}
@@ -159,7 +160,11 @@ func fetchCover(ctx context.Context, client *http.Client, meta api.UploadSubject
 	if name == "" {
 		name = "cover.jpg"
 	}
-	return &commonhttp.FileField{FieldName: "cover", FileName: name, Content: content}, nil
+	return &commonhttp.FileField{
+		FieldName: "cover",
+		FileName:  name,
+		Content:   content,
+	}, nil
 }
 
 // submitUpload posts the multipart body and reads the created torrent id.
@@ -309,9 +314,17 @@ func buildUploadPreview(releaseName string, fields map[string][]string, torrentP
 		payload[name] = strings.Join(values, ",")
 	}
 	files := make([]api.TrackerDryRunFile, 0, len(shots)+1)
-	files = append(files, api.TrackerDryRunFile{Field: "torrent", Path: torrentPath, Present: strings.TrimSpace(torrentPath) != ""})
+	files = append(files, api.TrackerDryRunFile{
+		Field:   "torrent",
+		Path:    torrentPath,
+		Present: strings.TrimSpace(torrentPath) != "",
+	})
 	for _, shot := range shots {
-		files = append(files, api.TrackerDryRunFile{Field: "screenshots[]", Path: shot, Present: true})
+		files = append(files, api.TrackerDryRunFile{
+			Field:   "screenshots[]",
+			Path:    shot,
+			Present: true,
+		})
 	}
 	return standalone.BuildPreview(standalone.PreviewSpec{
 		Tracker:       sourceFlag,
@@ -351,7 +364,14 @@ func torrentNameMismatch(torrentPath string, releaseName string) string {
 		"(enable rename_torrent_content for ASC, or rename the file and prepare it again)", releaseName, base)
 }
 
-var videoExtensions = map[string]bool{".mkv": true, ".mp4": true, ".avi": true, ".ts": true, ".m2ts": true, ".iso": true}
+var videoExtensions = map[string]bool{
+	".mkv":  true,
+	".mp4":  true,
+	".avi":  true,
+	".ts":   true,
+	".m2ts": true,
+	".iso":  true,
+}
 
 func boolField(value bool) string {
 	if value {

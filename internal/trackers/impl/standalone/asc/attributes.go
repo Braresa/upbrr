@@ -48,6 +48,38 @@ var tmdbGenreAttributes = map[int][]int{
 	10768: {210},      // War & Politics → Guerra
 }
 
+// tmdbGenreNames maps TMDB genre names, as manual genre corrections hold
+// them, to TMDB genre ids.
+var tmdbGenreNames = map[string]int{
+	"action":             28,
+	"adventure":          12,
+	"animation":          16,
+	"comedy":             35,
+	"crime":              80,
+	"documentary":        99,
+	"drama":              18,
+	"family":             10751,
+	"fantasy":            14,
+	"history":            36,
+	"horror":             27,
+	"music":              10402,
+	"mystery":            9648,
+	"romance":            10749,
+	"science fiction":    878,
+	"tv movie":           10770,
+	"thriller":           53,
+	"war":                10752,
+	"western":            37,
+	"action & adventure": 10759,
+	"kids":               10762,
+	"news":               10763,
+	"reality":            10764,
+	"sci-fi & fantasy":   10765,
+	"soap":               10766,
+	"talk":               10767,
+	"war & politics":     10768,
+}
+
 const animeGenreAttribute = 272
 
 // languageAttributes maps upbrr language names to the ASC "Idioma" (audio) and
@@ -173,7 +205,11 @@ func attributeIDs(meta api.UploadSubject) ([]int, error) {
 
 func genreAttributes(meta api.UploadSubject) []int {
 	var ids []int
-	if tmdb := meta.ProviderMetadata.TMDB; tmdb != nil {
+	if meta.EffectiveMetadata.GenresProvenance.IsManual() {
+		for _, name := range meta.EffectiveMetadata.Genres {
+			ids = appendUnique(ids, tmdbGenreAttributes[tmdbGenreNames[strings.ToLower(strings.TrimSpace(name))]]...)
+		}
+	} else if tmdb := meta.ProviderMetadata.TMDB; tmdb != nil {
 		for _, raw := range strings.Split(tmdb.GenreIDs, ",") {
 			id, err := strconv.Atoi(strings.TrimSpace(raw))
 			if err != nil {

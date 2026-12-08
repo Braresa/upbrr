@@ -35,7 +35,11 @@ func TestDuplicateSearchUsesIMDbAndMapsAPIResults(t *testing.T) {
 	defer server.Close()
 
 	result := testSearcher(server).Search(context.Background(), api.DuplicateSubject{
-		Identity: api.ExternalIdentity{IMDBID: 89881, TMDBID: 11645, Category: api.CanonicalCategoryMovie},
+		Identity: api.ExternalIdentity{
+			IMDBID:   89881,
+			TMDBID:   11645,
+			Category: api.CanonicalCategoryMovie,
+		},
 	})
 	if result.Disposition() != dupe.DispositionResolved {
 		t.Fatalf("disposition=%v code=%q cause=%v", result.Disposition(), result.Code(), result.Cause())

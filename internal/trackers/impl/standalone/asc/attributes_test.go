@@ -95,12 +95,43 @@ func TestAttributeIDsEncodeUsesEncoderCodecFamily(t *testing.T) {
 
 func TestAttributeIDsRejectsMissingRequiredValues(t *testing.T) {
 	cases := map[string]api.UploadSubject{
-		"no genres":    {Type: "REMUX", Container: "mkv", VideoCodec: "AVC", Audio: "DTS 5.1", AudioLanguages: []string{"English"}},
-		"no type":      withGenre(api.UploadSubject{Container: "mkv", VideoCodec: "AVC", Audio: "DTS 5.1", AudioLanguages: []string{"English"}}),
-		"no audio":     withGenre(api.UploadSubject{Type: "REMUX", Container: "mkv", VideoCodec: "AVC", AudioLanguages: []string{"English"}}),
-		"no codec":     withGenre(api.UploadSubject{Type: "REMUX", Container: "mkv", Audio: "DTS 5.1", AudioLanguages: []string{"English"}}),
-		"no lang":      withGenre(api.UploadSubject{Type: "REMUX", Container: "mkv", VideoCodec: "AVC", Audio: "DTS 5.1"}),
-		"no extension": withGenre(api.UploadSubject{Type: "REMUX", VideoCodec: "AVC", Audio: "DTS 5.1", AudioLanguages: []string{"English"}}),
+		"no genres": {
+			Type:           "REMUX",
+			Container:      "mkv",
+			VideoCodec:     "AVC",
+			Audio:          "DTS 5.1",
+			AudioLanguages: []string{"English"},
+		},
+		"no type": withGenre(api.UploadSubject{
+			Container:      "mkv",
+			VideoCodec:     "AVC",
+			Audio:          "DTS 5.1",
+			AudioLanguages: []string{"English"},
+		}),
+		"no audio": withGenre(api.UploadSubject{
+			Type:           "REMUX",
+			Container:      "mkv",
+			VideoCodec:     "AVC",
+			AudioLanguages: []string{"English"},
+		}),
+		"no codec": withGenre(api.UploadSubject{
+			Type:           "REMUX",
+			Container:      "mkv",
+			Audio:          "DTS 5.1",
+			AudioLanguages: []string{"English"},
+		}),
+		"no lang": withGenre(api.UploadSubject{
+			Type:       "REMUX",
+			Container:  "mkv",
+			VideoCodec: "AVC",
+			Audio:      "DTS 5.1",
+		}),
+		"no extension": withGenre(api.UploadSubject{
+			Type:           "REMUX",
+			VideoCodec:     "AVC",
+			Audio:          "DTS 5.1",
+			AudioLanguages: []string{"English"},
+		}),
 	}
 	for name, meta := range cases {
 		t.Run(name, func(t *testing.T) {

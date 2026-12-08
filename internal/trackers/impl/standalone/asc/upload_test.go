@@ -35,7 +35,11 @@ var acceptedUploadFields = []string{
 
 func ranSubject() api.UploadSubject {
 	return api.UploadSubject{
-		Identity:          api.ExternalIdentity{IMDBID: 89881, TMDBID: 11645, Category: api.CanonicalCategoryMovie},
+		Identity: api.ExternalIdentity{
+			IMDBID:   89881,
+			TMDBID:   11645,
+			Category: api.CanonicalCategoryMovie,
+		},
 		Release:           api.ReleaseInfo{Year: 1985},
 		Type:              "REMUX",
 		Container:         "mkv",
@@ -80,7 +84,12 @@ func TestUploadFieldsUseOnlyAcceptedNames(t *testing.T) {
 func TestUploadFieldsForSeriesAndFlags(t *testing.T) {
 	meta := ranSubject()
 	meta.Identity.Category = api.CanonicalCategoryTV
-	fields, err := uploadFields(meta, uploadOptions{mediaInfo: "General", anonymous: true, personalRelease: true, bdInfo: "DISC INFO"})
+	fields, err := uploadFields(meta, uploadOptions{
+		mediaInfo:       "General",
+		anonymous:       true,
+		personalRelease: true,
+		bdInfo:          "DISC INFO",
+	})
 	if err != nil {
 		t.Fatalf("uploadFields: %v", err)
 	}
@@ -145,7 +154,11 @@ func TestSubmitSendsMultipartWithBearerAndReadsTheTorrentID(t *testing.T) {
 
 	body, contentType, err := commonhttp.BuildMultipartPayloadMulti(
 		map[string][]string{"category_id": {"4"}, "attribute_ids[]": {"28", "31"}},
-		uploadFiles(torrent, []string{shot}, &commonhttp.FileField{FieldName: "cover", FileName: "cover.jpg", Content: []byte("jpg")}),
+		uploadFiles(torrent, []string{shot}, &commonhttp.FileField{
+			FieldName: "cover",
+			FileName:  "cover.jpg",
+			Content:   []byte("jpg"),
+		}),
 	)
 	if err != nil {
 		t.Fatal(err)
@@ -238,7 +251,12 @@ func TestTorrentNameMustMatchTheReleaseName(t *testing.T) {
 		{"Ran.1985.UHD.BluRay.REMUX-LUMiERE", true, true},
 	}
 	for _, test := range cases {
-		info := metainfo.Info{PieceLength: 16 * 1024, Pieces: make([]byte, 20), Name: test.inTorrent, Length: 4}
+		info := metainfo.Info{
+			PieceLength: 16 * 1024,
+			Pieces:      make([]byte, 20),
+			Name:        test.inTorrent,
+			Length:      4,
+		}
 		if test.multi {
 			info.Length = 0
 			info.Files = []metainfo.FileInfo{{Length: 4, Path: []string{"a.mkv"}}}

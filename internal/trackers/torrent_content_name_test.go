@@ -51,10 +51,19 @@ func TestTrackerTorrentContentNameIsOptIn(t *testing.T) {
 func TestPrepareTrackerUploadTorrentRenamesContent(t *testing.T) {
 	t.Parallel()
 	private := true
-	single := metainfo.Info{PieceLength: 16 * 1024, Pieces: bytes.Repeat([]byte{7}, 20), Name: "Release.mkv", Length: 4, Private: &private}
+	single := metainfo.Info{
+		PieceLength: 16 * 1024,
+		Pieces:      bytes.Repeat([]byte{7}, 20),
+		Name:        "Release.mkv",
+		Length:      4,
+		Private:     &private,
+	}
 	multi := metainfo.Info{
-		PieceLength: 16 * 1024, Pieces: bytes.Repeat([]byte{9}, 20), Name: "Release.Folder", Private: &private,
-		Files: []metainfo.FileInfo{{Length: 2, Path: []string{"a.mkv"}}, {Length: 2, Path: []string{"b.mkv"}}},
+		PieceLength: 16 * 1024,
+		Pieces:      bytes.Repeat([]byte{9}, 20),
+		Name:        "Release.Folder",
+		Private:     &private,
+		Files:       []metainfo.FileInfo{{Length: 2, Path: []string{"a.mkv"}}, {Length: 2, Path: []string{"b.mkv"}}},
 	}
 	hybrid := single
 	hybrid.MetaVersion = 2
@@ -116,7 +125,11 @@ func TestPrepareTrackerUploadTorrentRenamesTheMediaInfoCompleteName(t *testing.T
 	}
 	basePath := filepath.Join(tmp, "base.torrent")
 	writeTestMetaInfo(t, basePath, metainfo.MetaInfo{InfoBytes: testInfoBytes(t, "")})
-	subject := api.UploadSubject{SourcePath: sourcePath, TorrentPath: basePath, MediaInfoTextPath: mediaInfoPath}
+	subject := api.UploadSubject{
+		SourcePath:        sourcePath,
+		TorrentPath:       basePath,
+		MediaInfoTextPath: mediaInfoPath,
+	}
 	dbPath := filepath.Join(tmp, "state", "upbrr.db")
 	cfg := config.TrackerConfig{AnnounceURL: "https://new.example/announce"}
 
