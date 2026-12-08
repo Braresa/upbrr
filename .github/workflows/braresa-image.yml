@@ -1,14 +1,14 @@
 # Fork only (Braresa/upbrr): tests, lint and the ghcr.io/braresa/upbrr image
 # used on the Weird. Leave this file out of any PR to autobrr/upbrr.
 #
-# Push to braresa/asc-api: tests, lint and an image build without publishing.
+# braresa/main is the fork's base branch. Push to it: tests, lint and an image build without publishing.
 # Tag v<version> (e.g. v0.4.2-braresa.12): the same, then publishes
 # ghcr.io/braresa/upbrr:<version>.
 name: braresa image
 
 on:
   push:
-    branches: [braresa/asc-api]
+    branches: [braresa/main]
     tags: ['v*-braresa.*']
   workflow_dispatch:
 
@@ -119,7 +119,7 @@ jobs:
             BUILD_ID=${{ steps.version.outputs.build_id }}
           labels: |
             org.opencontainers.image.source=https://github.com/Braresa/upbrr
-            org.opencontainers.image.description=upbrr v0.4.2 with the Braresa fork patches (branch braresa/asc-api)
+            org.opencontainers.image.description=upbrr v0.4.2 with the Braresa fork patches (branch braresa/main)
             org.opencontainers.image.licenses=GPL-2.0-or-later
           tags: ghcr.io/braresa/upbrr:${{ steps.version.outputs.version }}
           cache-from: type=gha,scope=braresa-image
