@@ -15,6 +15,7 @@ import (
 	"os"
 	"path" //nolint:depguard // Parses Unit3D URL path IDs, not local filesystem paths.
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -30,7 +31,61 @@ import (
 type unit3dUploadResponse struct {
 	Success *bool  `json:"success"`
 	Message string `json:"message"`
-	Data    string `json:"data"`
+	// Data is the registered torrent authority on success, and on validation
+	// failure UNIT3D puts the per-field errors here as an object.
+	Data json.RawMessage `json:"data"`
+}
+
+func (response unit3dUploadResponse) dataString() (string, error) {
+	if len(response.Data) == 0 || string(response.Data) == "null" {
+		return "", nil
+	}
+	var data string
+	if err := json.Unmarshal(response.Data, &data); err != nil {
+		return "", fmt.Errorf("data: %w", err)
+	}
+	return data, nil
+}
+
+// rejectionDetail formats the errors UNIT3D returns in data, such as
+// {"name":["The name has already been taken."]}, as "name: The name has
+// already been taken.". Without them a rejection only says "Validation Error.".
+func (response unit3dUploadResponse) rejectionDetail() string {
+	if data, err := response.dataString(); err == nil {
+		return commonhttp.RedactErrorDetail(data)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(response.Data, &fields); err != nil {
+		return ""
+	}
+	keys := make([]string, 0, len(fields))
+	for key := range fields {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, key := range keys {
+		var messages []string
+		if err := json.Unmarshal(fields[key], &messages); err != nil {
+			var message string
+			if err := json.Unmarshal(fields[key], &message); err != nil {
+				continue
+			}
+			messages = []string{message}
+		}
+		if text := strings.TrimSpace(strings.Join(messages, " ")); text != "" {
+			parts = append(parts, key+": "+text)
+		}
+	}
+	return commonhttp.RedactErrorDetail(strings.Join(parts, "; "))
+}
+
+func withRejectionDetail(failure error, response unit3dUploadResponse) error {
+	detail := response.rejectionDetail()
+	if detail == "" || strings.Contains(failure.Error(), detail) {
+		return failure
+	}
+	return fmt.Errorf("%w (%s)", failure, detail)
 }
 
 // uploadResponseTransport observes POST responses before redirects can replace
@@ -96,12 +151,16 @@ func submitUnit3DUpload(
 	var result unit3dUploadResponse
 	decodeErr := json.Unmarshal(body, &result)
 	if !execution.Success {
-		failure := commonhttp.UploadHTTPError(trackerName, execution.StatusCode, bodyPreview)
+		var failure error = commonhttp.UploadHTTPError(trackerName, execution.StatusCode, bodyPreview)
+		rejected := decodeErr == nil && result.Success != nil && !*result.Success
+		if rejected {
+			failure = withRejectionDetail(failure, result)
+		}
 		logger.Errorf("trackers: %s upload request failed: %v", trackerName, failure)
 		if len(bodyPreview) > 0 {
 			logger.Tracef("trackers: %s response body: %s", trackerName, redaction.RedactValue(string(bodyPreview), nil))
 		}
-		if decodeErr == nil && result.Success != nil && !*result.Success {
+		if rejected {
 			return api.UploadSummary{}, submission.NewError(submission.Rejected, failure)
 		}
 		return api.UploadSummary{}, failure
@@ -123,12 +182,17 @@ func submitUnit3DUpload(
 		if message == "" {
 			message = "unknown error"
 		}
-		err := fmt.Errorf("trackers: %s api error: %s", trackerName, message)
+		err := withRejectionDetail(fmt.Errorf("trackers: %s api error: %s", trackerName, message), result)
 		logger.Errorf("trackers: %s upload rejected: %v", trackerName, err)
 		return api.UploadSummary{}, submission.NewError(submission.Rejected, err)
 	}
 
-	artifact, artifactErr := parseUnit3DUploadArtifact(baseURL, result.Data)
+	data, dataErr := result.dataString()
+	if dataErr != nil {
+		logger.Errorf("trackers: %s failed to parse response JSON: %v", trackerName, dataErr)
+		return api.UploadSummary{}, fmt.Errorf("trackers: %s response json: %w", trackerName, dataErr)
+	}
+	artifact, artifactErr := parseUnit3DUploadArtifact(baseURL, data)
 	artifact.Tracker = trackerName
 	if artifact.TorrentID != "" {
 		logger.Infof("trackers: %s upload succeeded - torrent ID: %s", trackerName, artifact.TorrentID)

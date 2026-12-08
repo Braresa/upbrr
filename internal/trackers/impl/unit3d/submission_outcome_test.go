@@ -6,6 +6,7 @@ package unit3d
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -22,6 +23,7 @@ func TestUploadSubmissionOutcomes(t *testing.T) {
 		outcome submission.Outcome
 	}{
 		{"validation rejection", 400, `{"success":false,"message":"Torrent content path too long"}`, submission.Rejected},
+		{"field validation rejection", 404, `{"success":false,"message":"Validation Error.","data":{"name":["The name has already been taken."]}}`, submission.Rejected},
 		{"rejection with success status", 200, `{"success":false,"message":"Invalid torrent"}`, submission.Rejected},
 		{"missing discriminator", 200, `{}`, submission.Unknown},
 		{"unrecognized upstream failure", 503, `<html>Service unavailable</html>`, submission.Unknown},
@@ -45,5 +47,24 @@ func TestUploadSubmissionOutcomes(t *testing.T) {
 				t.Fatalf("uploaded=%d requests=%d", summary.Uploaded, requests.Load())
 			}
 		})
+	}
+}
+
+func TestValidationRejectionNamesTheRejectedFields(t *testing.T) {
+	t.Parallel()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"success":false,"message":"Validation Error.","data":{"name":["The name has already been taken."],"info_hash":["The info hash has already been taken."]}}`))
+	}))
+	defer server.Close()
+	_, err := submitUnit3DUpload(t.Context(), "EXAMPLE", "Example.Release.2026-GRP", "", server.URL,
+		server.URL+"/upload", "application/octet-stream", "torrent", api.UploadSubject{}, "", api.NopLogger{})
+	if err == nil {
+		t.Fatal("validation rejection returned no error")
+	}
+	for _, want := range []string{"Validation Error.", "name: The name has already been taken.", "info_hash: The info hash has already been taken."} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("error %q does not contain %q", err, want)
+		}
 	}
 }
