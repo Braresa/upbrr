@@ -2825,6 +2825,7 @@ export type TrackerDryRunReport = Readonly<{
   semanticFingerprint: WorkflowFingerprint;
   status: StageStatus;
   torrentArtifactId?: PublicResourceID;
+  torrentContentName?: string;
   torrentFingerprint?: WorkflowFingerprint;
   trackerId: TrackerID;
   uploadReleaseName: string;

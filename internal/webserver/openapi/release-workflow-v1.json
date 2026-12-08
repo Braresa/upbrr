@@ -11688,6 +11688,9 @@
           "torrentArtifactId": {
             "$ref": "#/components/schemas/PublicResourceID"
           },
+          "torrentContentName": {
+            "type": "string"
+          },
           "torrentFingerprint": {
             "$ref": "#/components/schemas/WorkflowFingerprint"
           },

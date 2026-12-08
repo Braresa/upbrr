@@ -81,6 +81,11 @@ func prepareTrackerUploadTorrentWithRegistry(
 		return api.UploadSubject{}, fmt.Errorf("trackers: prepare %s upload torrent artifact: %w", normalizeTrackerName(tracker), err)
 	}
 	meta.TorrentPath = artifactPath
+	if contentName != "" {
+		if err := personalizeMediaInfo(&meta, artifactPath); err != nil {
+			return api.UploadSubject{}, fmt.Errorf("trackers: prepare %s MediaInfo: %w", normalizeTrackerName(tracker), err)
+		}
+	}
 	return meta, nil
 }
 

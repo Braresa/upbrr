@@ -440,6 +440,36 @@ describe("TrackerUploadPage", () => {
     },
   );
 
+  it("shows the file name inside the tracker torrent after a dry run", () => {
+    const projections = {
+      projections: [
+        {
+          trackerId: "EXAMPLE",
+          displayName: "Example Tracker",
+          canonicalReleaseName: "Example Release 2026 1080p-GRP",
+          uploadReleaseName: "Example Release 2026 1080p-GRP",
+        },
+      ],
+    } as unknown as NonNullable<UploadFacet["view"]["projections"]>;
+    const dryRunResult = {
+      status: "completed",
+      reports: [
+        {
+          trackerId: "EXAMPLE",
+          displayName: "Example Tracker",
+          uploadReleaseName: "Example Release 2026 1080p-GRP",
+          torrentContentName: "Example.Release.2026.1080p-GRP.mkv",
+          status: "ready",
+        },
+      ],
+    } as unknown as NonNullable<UploadFacet["view"]["dryRunResult"]>;
+    renderPage(uploadFacet({ dryRunResult, dryRunStatus: "ready", projections }));
+
+    expect(screen.getByLabelText("Torrent content for EXAMPLE")).toHaveTextContent(
+      "Example.Release.2026.1080p-GRP.mkv",
+    );
+  });
+
   it("keeps tracker names visible for collapsed, partial, and failed dry-run results", () => {
     const projections = {
       projections: [

@@ -8096,6 +8096,7 @@ func uploadDryRunReports(trackers []api.UploadPlanTracker) []api.TrackerDryRunRe
 			TrackerID:           tracker.TrackerID,
 			DisplayName:         tracker.DisplayName,
 			UploadReleaseName:   tracker.UploadReleaseName,
+			TorrentContentName:  tracker.TorrentContentName,
 			Status:              status,
 			Endpoint:            tracker.Endpoint,
 			EditionFeatures:     slices.Clone(tracker.EditionFeatures),

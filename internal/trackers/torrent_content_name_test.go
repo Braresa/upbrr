@@ -101,3 +101,60 @@ func TestPrepareTrackerUploadTorrentRenamesContent(t *testing.T) {
 		})
 	}
 }
+
+func TestPrepareTrackerUploadTorrentRenamesTheMediaInfoCompleteName(t *testing.T) {
+	t.Parallel()
+	tmp := t.TempDir()
+	sourcePath := filepath.Join(tmp, "Release.mkv")
+	if err := os.WriteFile(sourcePath, []byte("data"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	mediaInfoPath := filepath.Join(tmp, "MEDIAINFO.txt")
+	original := "General\nComplete name                            : Release.mkv\nFormat                                   : Matroska\n"
+	if err := os.WriteFile(mediaInfoPath, []byte(original), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	basePath := filepath.Join(tmp, "base.torrent")
+	writeTestMetaInfo(t, basePath, metainfo.MetaInfo{InfoBytes: testInfoBytes(t, "")})
+	subject := api.UploadSubject{SourcePath: sourcePath, TorrentPath: basePath, MediaInfoTextPath: mediaInfoPath}
+	dbPath := filepath.Join(tmp, "state", "upbrr.db")
+	cfg := config.TrackerConfig{AnnounceURL: "https://new.example/announce"}
+
+	kept, err := prepareTrackerUploadTorrentWithRegistry(subject, dbPath, "HDB", cfg, hdbArtifactRegistry(t), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if kept.MediaInfoTextPath != mediaInfoPath {
+		t.Fatalf("unrenamed torrent moved the MediaInfo to %q", kept.MediaInfoTextPath)
+	}
+
+	renamed, err := prepareTrackerUploadTorrentWithRegistry(subject, dbPath, "HDB", cfg, hdbArtifactRegistry(t), "New.Name")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if renamed.MediaInfoTextPath == mediaInfoPath {
+		t.Fatal("renamed torrent kept the shared MediaInfo")
+	}
+	text, err := os.ReadFile(renamed.MediaInfoTextPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "Complete name                            : New.Name.mkv\n"; !bytes.Contains(text, []byte(want)) {
+		t.Fatalf("MediaInfo = %q", text)
+	}
+	if shared, _ := os.ReadFile(mediaInfoPath); string(shared) != original {
+		t.Fatalf("shared MediaInfo changed: %q", shared)
+	}
+}
+
+func TestTorrentContentNameOfReadsTheNameInsideTheTorrent(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "tracker.torrent")
+	writeTestMetaInfo(t, path, metainfo.MetaInfo{InfoBytes: testInfoBytes(t, "")})
+	if got := TorrentContentNameOf(path); got != "Release.mkv" {
+		t.Fatalf("name = %q", got)
+	}
+	if got := TorrentContentNameOf(filepath.Join(t.TempDir(), "missing.torrent")); got != "" {
+		t.Fatalf("missing torrent name = %q", got)
+	}
+}

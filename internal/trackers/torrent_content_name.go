@@ -4,6 +4,8 @@
 package trackers
 
 import (
+	"fmt"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -65,4 +67,65 @@ func renameTorrentContent(info *metainfo.Info, contentName string) {
 	if info.NameUtf8 != "" {
 		info.NameUtf8 = name
 	}
+}
+
+// personalizeMediaInfo gives a renamed single-file torrent its own MediaInfo
+// copy whose Complete name is the file name inside that torrent; the shared
+// report keeps the source name for the other trackers.
+func personalizeMediaInfo(meta *api.UploadSubject, torrentPath string) error {
+	source := strings.TrimSpace(meta.MediaInfoTextPath)
+	if source == "" {
+		return nil
+	}
+	torrent, err := metainfo.LoadFromFile(torrentPath)
+	if err != nil {
+		return fmt.Errorf("load torrent: %w", err)
+	}
+	info, err := torrent.UnmarshalInfo()
+	if err != nil {
+		return fmt.Errorf("decode torrent info: %w", err)
+	}
+	name := info.BestName()
+	oldName := filepath.Base(strings.TrimSpace(meta.SourcePath))
+	if len(info.Files) != 0 || name == "" || name == oldName {
+		return nil
+	}
+	data, err := os.ReadFile(source)
+	if err != nil {
+		return fmt.Errorf("read: %w", err)
+	}
+	lines := strings.Split(string(data), "\n")
+	for i, line := range lines {
+		if field, _, ok := strings.Cut(line, ":"); ok && strings.TrimSpace(field) == "Complete name" {
+			lines[i] = field + ": " + name
+		}
+	}
+	text := strings.Join(lines, "\n")
+	if oldName != "" && oldName != "." {
+		text = strings.ReplaceAll(text, oldName, name)
+	}
+	target := torrentPath + ".mediainfo.txt"
+	// #nosec G703 -- target sits beside the tracker artifact path that upbrr derives under its own state directory.
+	if err := os.WriteFile(target, []byte(text), 0o600); err != nil {
+		return fmt.Errorf("write: %w", err)
+	}
+	meta.MediaInfoTextPath = target
+	return nil
+}
+
+// TorrentContentNameOf returns the file or root folder name inside a torrent,
+// or "" when it cannot be read. Dry runs show it as the name the site sees.
+func TorrentContentNameOf(torrentPath string) string {
+	if strings.TrimSpace(torrentPath) == "" {
+		return ""
+	}
+	torrent, err := metainfo.LoadFromFile(torrentPath)
+	if err != nil {
+		return ""
+	}
+	info, err := torrent.UnmarshalInfo()
+	if err != nil {
+		return ""
+	}
+	return info.BestName()
 }

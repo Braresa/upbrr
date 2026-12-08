@@ -330,6 +330,14 @@ export default function TrackerUploadPage({ facet }: Props) {
                 <p className={`${pageStyle.value} break-all`}>
                   <span className="font-semibold">Tracker upload:</span> {uploadName}
                 </p>
+                {report?.torrentContentName ? (
+                  <p
+                    aria-label={`Torrent content for ${trackerId}`}
+                    className={`${pageStyle.value} break-all`}
+                  >
+                    <span className="font-semibold">Torrent file:</span> {report.torrentContentName}
+                  </p>
+                ) : null}
                 {editionFeatures?.length ? (
                   <section aria-label={`${trackerLabel} edition/features`} className="grid gap-2">
                     <h3 className="font-semibold">Edition / features</h3>

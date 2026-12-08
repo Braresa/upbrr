@@ -715,6 +715,7 @@ type UploadPlanTracker struct {
 	TrackerID              TrackerID                         `json:"trackerId"`
 	DisplayName            string                            `json:"displayName"`
 	UploadReleaseName      string                            `json:"uploadReleaseName"`
+	TorrentContentName     string                            `json:"torrentContentName,omitempty"`
 	Taxonomy               TrackerTaxonomy                   `json:"taxonomy"`
 	DescriptionGroup       string                            `json:"descriptionGroup,omitempty"`
 	Endpoint               string                            `json:"endpoint,omitempty"`

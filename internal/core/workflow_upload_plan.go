@@ -447,6 +447,9 @@ func (b workflowUploadPlanBuilder) Build(
 			Status:            trackerStatuses[projection.TrackerID],
 			Failures:          append([]api.WorkflowFailure(nil), trackerFailures[projection.TrackerID]...),
 		}
+		if hasPreparation {
+			tracker.TorrentContentName = trackers.TorrentContentNameOf(preparation.TorrentPath)
+		}
 		tracker.Questionnaire = sanitizeWorkflowQuestionnaire(preparation.Preview.Questionnaire)
 		tracker.RequiredActions = append([]api.RequiredAction(nil), preparation.Preview.RequiredActions...)
 		switch reason := trackerReasons[projection.TrackerID]; {

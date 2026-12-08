@@ -150,6 +150,7 @@ type TrackerDryRunReport struct {
 	TrackerID           TrackerID                         `json:"trackerId"`
 	DisplayName         string                            `json:"displayName"`
 	UploadReleaseName   string                            `json:"uploadReleaseName"`
+	TorrentContentName  string                            `json:"torrentContentName,omitempty"`
 	Status              StageStatus                       `json:"status"`
 	Endpoint            string                            `json:"endpoint,omitempty"`
 	Fields              []UploadPlanField                 `json:"fields,omitempty"`
